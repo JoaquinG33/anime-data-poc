@@ -14,6 +14,7 @@ from ..normalize import has_japanese, parse_date
 from .base import utc_now
 
 ENDPOINT = "https://query.wikidata.org/sparql"
+ENDPOINT_V2 = "https://query-next.wikidata.org/sparql"  # replaces ENDPOINT, which closes on 2027-06-30
 
 # class -> (level, format). Order matters: the first class an item has wins.
 CLASSES: dict[str, tuple[str, str]] = {
@@ -122,11 +123,14 @@ class WikidataProvider:
     license_id = "cc0-1.0"
     min_interval = 1.0  # sequential queries; documented limit is 5 in parallel and 60 s each
 
+    def __init__(self, endpoint: str = ENDPOINT) -> None:
+        self.endpoint = endpoint
+
     def _attr(self, name: str, value: str, field: str, **kw) -> Attribute:
         return Attribute(name, value, source_field=field, license_id=self.license_id, **kw)
 
     def _query(self, http: HttpClient, query: str, **kw) -> list[dict]:
-        body = http.fetch(ENDPOINT, form={"query": query}, accept="application/sparql-results+json", **kw)
+        body = http.fetch(self.endpoint, form={"query": query}, accept="application/sparql-results+json", **kw)
         return json.loads(body)["results"]["bindings"]
 
     def _query_items(self, http: HttpClient, build: Callable[[list[str]], str], ids: list[str]) -> list[dict]:

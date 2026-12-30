@@ -20,7 +20,7 @@ from .models import BROADCAST, TITLE_ATTRIBUTES, SourceRecord
 from .normalize import date_gap_days, title_key
 
 # Order used to choose the displayed value. Unknown providers go last.
-DEFAULT_PRIORITY = ("wikidata", "madb", "tvmaze")
+DEFAULT_PRIORITY = ("wikidata", "madb", "annict", "tvmaze")
 PRIORITY: dict[str, tuple[str, ...]] = {
     "title_ja": ("madb", "wikidata", "tvmaze"),
     "start_date": ("madb", "wikidata", "tvmaze"),

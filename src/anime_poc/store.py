@@ -54,19 +54,24 @@ class SourceStore:
             for r in records:
                 if r.provider != self.provider:
                     raise ValueError(f"record of {r.provider!r} written to {self.provider!r} store")
-                conn.execute(
-                    "INSERT INTO record VALUES (?,?,?,?,?,?)",
-                    (r.source_id, r.level, r.format, r.url, r.dataset_version, r.retrieved_at),
-                )
-                conn.executemany(
-                    "INSERT INTO attribute VALUES (?,?,?,?,?,?,?,?)",
-                    [
-                        (r.source_id, a.name, a.value, a.lang, a.qualifier, a.source_field,
-                         int(a.derived), a.license_id)
-                        for a in r.attributes
-                    ],
-                )
+            self.insert(conn, records)
         return len(records)
+
+    @staticmethod
+    def insert(conn: sqlite3.Connection, records: Iterable[SourceRecord]) -> None:
+        for r in records:
+            conn.execute(
+                "INSERT INTO record VALUES (?,?,?,?,?,?)",
+                (r.source_id, r.level, r.format, r.url, r.dataset_version, r.retrieved_at),
+            )
+            conn.executemany(
+                "INSERT INTO attribute VALUES (?,?,?,?,?,?,?,?)",
+                [
+                    (r.source_id, a.name, a.value, a.lang, a.qualifier, a.source_field,
+                     int(a.derived), a.license_id)
+                    for a in r.attributes
+                ],
+            )
 
     def load(self) -> dict[str, SourceRecord]:
         with closing(self._connect()) as conn:

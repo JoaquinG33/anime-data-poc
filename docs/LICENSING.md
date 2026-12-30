@@ -3,6 +3,8 @@
 > Análisis técnico, no asesoramiento jurídico. Consultado el 30-12-2026. Las licencias pueden cambiar:
 > hay que volver a comprobarlas antes de cualquier uso comercial.
 
+Annict y las vías para imágenes se analizan en la PoC 2: [fuentes](poc2/SOURCES.md) e [imágenes](poc2/IMAGES.md).
+
 Cada afirmación lleva una marca:
 
 - **[V] Verificado**: consta en una fuente oficial enlazada.

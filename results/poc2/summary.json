@@ -1,0 +1,70 @@
+{
+  "season_share_2020_2026": {
+    "season_share_corrected": 0.791,
+    "low": 0.7177,
+    "high": 0.8132
+  },
+  "season_placement": {
+    "no_single_ordinal": 52,
+    "no_parent": 37,
+    "several_parents": 41,
+    "season_inside_a_season": 14,
+    "parent_is_not_an_anime_series": 27,
+    "clear": 1303,
+    "same_ordinal_twice": 30
+  },
+  "volumes": {
+    "tv_seasons_per_year": 255.2,
+    "other_works_per_year": 485.2,
+    "catalogue_records": 20245,
+    "replaced_values_per_year": 0.125,
+    "ambiguous_structure": 0.1336,
+    "backlog_links": 1601
+  },
+  "weekly_hours": {
+    "favourable": {
+      "total": 2.2,
+      "verdict": "acceptable"
+    },
+    "central": {
+      "total": 7.3,
+      "verdict": "acceptable"
+    },
+    "adverse": {
+      "total": 28.4,
+      "verdict": "conditional"
+    }
+  },
+  "model": {
+    "cases": 25,
+    "questions": 104,
+    "cases_with_problems": 0
+  },
+  "service_timings": [
+    {
+      "service": "v1",
+      "records": 9401,
+      "network_requests": 53,
+      "seconds": 68.1
+    },
+    {
+      "service": "v2",
+      "records": 9401,
+      "network_requests": 53,
+      "seconds": 211.4
+    }
+  ],
+  "damaged_records_new_service": 5,
+  "inputs_sha256": {
+    "arm.json": "ac9e5528435242fd0fa8390ba130506aea9e241df02975dd83c4be57ef7ac5eb",
+    "fallback.json": "77454abcc259bf85760266a934bee7e17b5d7a88e45995ee268210558baaae57",
+    "history-0.json": "8a707fb8e10861f84c24c7af159c20d39d9fe2d367f724ec36a8b1cdbf299439",
+    "history-30.json": "24b9972064e8859f3cd5a308ff8bbe153e032b1d5cebb8f6abd92a9c178f7444",
+    "history-365.json": "d0217ecd0f935195ee172a77e698bbc01ce6217e0aba8d1f0155fc48a8a47eb6",
+    "rivals.json": "395be786fb2f98f1fca9e963911b9332110098a080e7e2569902bbc5641d1a41",
+    "series_links.json": "b360d0bff5a7e7cd85aa070a92782836bfacd3b72e6a3dd12a4d19f90a48387b",
+    "service_timings.json": "115f7251d9afef5deb37abcf52d9727681bb2196a93eba9e1ab150887ac6bec7",
+    "syoboi.json": "9c53cd019373e6257b252d420a87f5900f04579b4e5e4d7c25e8c729ea68e885",
+    "wikidata_tids.json": "c37415ac606f51bdf928d38bc1aa2c70697220df98e7a92e1f18b6910b67f0e2"
+  }
+}

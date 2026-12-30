@@ -14,7 +14,7 @@ from .catalog import Records, build_catalog, link_all
 from .config import RESULTS_DIR, VALIDATION_DIR, data_dir
 from .http_client import HttpClient
 from .models import WORK
-from .providers import PROVIDERS
+from .providers import BASELINE, PROVIDERS
 from .providers.tvmaze import TvmazeProvider
 from .sampling import SEED, candidate_table, curated, draw
 from .store import SourceStore
@@ -59,7 +59,7 @@ def random_details(records: Records) -> set[str]:
 
 
 def cmd_ingest(args) -> None:
-    names = [args.provider] if args.provider else list(PROVIDERS)
+    names = [args.provider] if args.provider else list(BASELINE)
     for name in names:
         details = set()
         if name == "tvmaze" and args.details:
@@ -75,7 +75,7 @@ def sample_related_shows() -> set[str]:
 
 def cmd_sample(args) -> None:
     """Draw the sample and write the blind candidate sheet (outside the repository)."""
-    records = load()
+    records = load(set(PROVIDERS) - set(BASELINE))
     if SAMPLE_CSV.exists():  # the sample is frozen once drawn, so labels keep their meaning
         seeds = [(r["stratum"], r["provider"], r["source_id"]) for r in read_csv(SAMPLE_CSV)]
     else:
@@ -128,7 +128,22 @@ def cmd_build(args) -> None:
 def cmd_evaluate(args) -> None:
     from .report import run_all
 
-    run_all(load(), LABELS_CSV, SAMPLE_CSV, RESULTS_DIR)
+    run_all(load(set(PROVIDERS) - set(BASELINE)), LABELS_CSV, SAMPLE_CSV, RESULTS_DIR)
+
+
+def cmd_poc2(args) -> None:
+    from .poc2 import run
+
+    if args.action == "evaluate":
+        run.evaluate(load(set(PROVIDERS) - {"wikidata", "madb"}), load(set(PROVIDERS) - set(BASELINE)))
+        return
+    if args.action == "packet":
+        print(run.review_packet(load(set(PROVIDERS) - {"wikidata", "madb"})))
+        return
+    for step in [args.step] if args.step else run.STEPS:
+        started = time.perf_counter()
+        run.STEPS[step]()
+        print(json.dumps({"step": step, "seconds": round(time.perf_counter() - started, 1)}), flush=True)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -143,6 +158,10 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--exclude", action="append", default=[], choices=list(PROVIDERS))
     p.set_defaults(func=cmd_build)
     sub.add_parser("evaluate", help="run every experiment").set_defaults(func=cmd_evaluate)
+    p = sub.add_parser("poc2", help="second PoC: collect its inputs or regenerate results/poc2")
+    p.add_argument("action", choices=["collect", "evaluate", "packet"])
+    p.add_argument("step", nargs="?", choices=["lists", "wikidata", "history", "fallback", "madb"])
+    p.set_defaults(func=cmd_poc2)
     args = parser.parse_args(argv)
     args.func(args)
 

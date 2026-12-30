@@ -1,0 +1,7 @@
+comparison,records_a,records_b,added,removed,changed,values_equal
+new_service,9401,9401,0,0,9,0.999914
+new_service_repaired,9401,9401,0,0,5,0.999968
+entity_api_on_sample,200,200,0,0,0,1.0
+madb_1.2.6_to_1.2.7,8807,8807,0,0,0,1.0
+madb_1.2.7_to_current,8807,8807,0,0,0,1.0
+scope_from_search_index,9401,9403,2,0,0,0.999787

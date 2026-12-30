@@ -15,6 +15,11 @@ from .config import USER_AGENT
 RETRYABLE = {429, 500, 502, 503, 504}
 
 
+def mediawiki_ok(response: httpx.Response) -> bool:
+    """MediaWiki reports overload ('maxlag') and other errors with HTTP 200."""
+    return "mediawiki-api-error" not in response.headers and not response.content.startswith(b'{"error"')
+
+
 class FetchError(RuntimeError):
     """The request failed after all retries."""
 
@@ -73,7 +78,8 @@ class HttpClient:
         return min(delay, self.max_wait)
 
     def _with_retries(self, send: Callable[[], httpx.Response], label: str,
-                      retries: int | None = None) -> httpx.Response:
+                      retries: int | None = None,
+                      valid: Callable[[httpx.Response], bool] | None = None) -> httpx.Response:
         reason = "unknown"
         retries = self.max_retries if retries is None else retries
         for attempt in range(retries + 1):
@@ -87,10 +93,11 @@ class HttpClient:
             else:
                 if response.status_code == 404:
                     raise NotFound(f"404 for {label}")
-                if response.status_code < 400:
+                accepted = valid is None or valid(response)
+                if response.status_code < 400 and accepted:
                     return response
-                reason = f"HTTP {response.status_code}"
-                if response.status_code not in RETRYABLE:
+                reason = f"HTTP {response.status_code}" + ("" if accepted else " with an error body")
+                if response.status_code not in RETRYABLE and accepted:
                     raise FetchError(f"{reason} for {label}")
             if attempt < retries:
                 self._sleep(self._retry_delay(response, attempt))
@@ -106,12 +113,13 @@ class HttpClient:
         ttl: float = 7 * 86400,
         retries: int | None = None,
         timeout: float | None = None,
+        valid: Callable[[httpx.Response], bool] | None = None,
     ) -> bytes:
-        """GET (or POST when ``form`` is given) with a disk cache valid for ``ttl`` seconds."""
-        key = hashlib.sha256(
-            json.dumps([url, dict(params or {}), dict(form or {}), accept], sort_keys=True).encode()
-        ).hexdigest()
-        path = self.cache_dir / key[:2] / key
+        """GET (or POST when ``form`` is given) with a disk cache valid for ``ttl`` seconds.
+
+        An answer refused by ``valid`` is retried like a server failure and never cached.
+        """
+        path = self._cache_path([url, dict(params or {}), dict(form or {}), accept])
         if path.exists() and time.time() - path.stat().st_mtime < ttl:
             return path.read_bytes()
 
@@ -122,15 +130,35 @@ class HttpClient:
                 return self._client.post(url, params=params, data=dict(form), headers=headers, timeout=limit)
             return self._client.get(url, params=params, headers=headers, timeout=limit)
 
-        body = self._with_retries(send, url, retries).content
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".tmp")
-        tmp.write_bytes(body)
-        tmp.replace(path)
+        body = self._with_retries(send, url, retries, valid).content
+        self._write_cache(path, body)
         return body
 
     def fetch_json(self, url: str, **kwargs):
         return json.loads(self.fetch(url, **kwargs))
+
+    def post_json(self, url: str, body: str, *, headers: Mapping[str, str], ttl: float = 86400):
+        """POST a JSON body. ``headers`` may hold credentials: they never reach the cache."""
+        path = self._cache_path([url, body])
+        if path.exists() and time.time() - path.stat().st_mtime < ttl:
+            return json.loads(path.read_bytes())
+        sent = {"Content-Type": "application/json", "Accept": "application/json", **headers}
+        response = self._with_retries(lambda: self._client.post(url, content=body, headers=sent), url)
+        answer = response.json()
+        if not answer.get("errors"):  # GraphQL reports errors with HTTP 200: never cache them
+            self._write_cache(path, response.content)
+        return answer
+
+    def _cache_path(self, parts: list) -> Path:
+        key = hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
+        return self.cache_dir / key[:2] / key
+
+    @staticmethod
+    def _write_cache(path: Path, body: bytes) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_bytes(body)
+        tmp.replace(path)
 
     def download(self, url: str, target: Path) -> Path:
         """Download an immutable, versioned file once."""

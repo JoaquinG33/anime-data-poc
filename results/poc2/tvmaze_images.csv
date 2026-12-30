@@ -1,0 +1,7 @@
+format,metric,ok,total,value,ci95_low,ci95_high
+movie,wikidata_works_since_2020_with_tvmaze_image,0,304,0.0,0.0,0.0125
+ona,wikidata_works_since_2020_with_tvmaze_image,62,105,0.5905,0.4948,0.6797
+ova,wikidata_works_since_2020_with_tvmaze_image,1,21,0.0476,0.0085,0.2267
+short,wikidata_works_since_2020_with_tvmaze_image,0,11,0.0,0.0,0.2588
+special,wikidata_works_since_2020_with_tvmaze_image,0,12,0.0,0.0,0.2425
+tv,wikidata_works_since_2020_with_tvmaze_image,1059,1296,0.8171,0.7952,0.8372

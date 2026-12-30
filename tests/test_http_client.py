@@ -2,7 +2,7 @@ import httpx
 import pytest
 
 from anime_poc.config import USER_AGENT
-from anime_poc.http_client import FetchError, HttpClient, NotFound
+from anime_poc.http_client import FetchError, HttpClient, NotFound, mediawiki_ok
 
 
 def make(tmp_path, handler, **kw):
@@ -62,3 +62,14 @@ def test_user_agent_has_contact_url_and_no_email(tmp_path):
     client.fetch("https://x.test/a")
     assert seen == [USER_AGENT]
     assert "https://" in USER_AGENT and "@" not in USER_AGENT
+
+
+def test_an_error_sent_with_status_200_is_retried_and_never_cached(tmp_path):
+    answers = [httpx.Response(200, json={"error": {"code": "maxlag"}}, headers={"Retry-After": "5"}),
+               httpx.Response(200, json={"ok": 1})]
+    waits = []
+    http = HttpClient(tmp_path, min_interval=0, transport=httpx.MockTransport(lambda r: answers.pop(0)),
+                      sleep=waits.append)
+    assert http.fetch_json("https://x.test/", valid=mediawiki_ok) == {"ok": 1}
+    assert waits == [5.0]
+    assert http.fetch_json("https://x.test/", valid=mediawiki_ok) == {"ok": 1}  # from the cache

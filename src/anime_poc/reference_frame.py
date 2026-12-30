@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from .http_client import FetchError, HttpClient
+from .http_client import FetchError, HttpClient, mediawiki_ok
 from .models import TITLE_ATTRIBUTES
 from .normalize import title_key
 
@@ -43,7 +43,7 @@ def fetch_frame(http: HttpClient) -> list[dict]:
                 "prop": "pageprops", "ppprop": "wikibase_item", "maxlag": "5",
             }
             while True:
-                answer = _checked(http.fetch_json(API, params=params, ttl=30 * 86400))
+                answer = _checked(http.fetch_json(API, params=params, ttl=30 * 86400, valid=mediawiki_ok))
                 for page in answer.get("query", {}).get("pages", []):
                     if page.get("ns") == 0:
                         rows.append({"year": year, "format": fmt, "title": page["title"],
@@ -109,7 +109,8 @@ def fetch_classes(http: HttpClient, qids: list[str]) -> dict[str, list[str]]:
     for i in range(0, len(qids), 50):
         params = {"action": "wbgetentities", "format": "json", "ids": "|".join(qids[i:i + 50]),
                   "props": "claims", "maxlag": "5"}
-        for qid, item in _checked(http.fetch_json(WIKIDATA_API, params=params, ttl=100 * 86400))["entities"].items():
+        for qid, item in _checked(http.fetch_json(WIKIDATA_API, params=params, ttl=100 * 86400,
+                                                             valid=mediawiki_ok))["entities"].items():
             classes[qid] = [c["mainsnak"]["datavalue"]["value"]["id"] for c in item.get("claims", {}).get("P31", [])
                             if "datavalue" in c["mainsnak"]]
     return classes

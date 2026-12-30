@@ -43,5 +43,13 @@ LICENSES = {
             False,
             "Wikidata (https://www.wikidata.org)",
         ),
+        License(
+            "annict-api-terms-2026",
+            "Annict API terms of use (no bulk redistribution, images not licensed)",
+            "https://annict.com/terms/api",
+            False,
+            False,
+            "Annict (https://annict.com)",
+        ),
     )
 }

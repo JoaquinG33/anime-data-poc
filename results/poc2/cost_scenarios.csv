@@ -1,0 +1,12 @@
+line,favourable,central,adverse
+hours_week_new_works,0.43,1.05,3.56
+hours_week_ambiguous_structure,0.04,0.12,0.32
+hours_week_changed_values,0.41,2.03,8.11
+hours_week_image_permissions,0.36,2.1,11.39
+hours_week_technical,1,2,5
+hours_week_total,2.2,7.3,28.4
+hours_week_without_images,1.9,5.2,17.0
+backlog_hours_once,53,133,267
+labour_euros_year,1744,9486,59027
+infrastructure_euros_year,180,480,1800
+total_euros_year,1924,9966,60827

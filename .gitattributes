@@ -1,0 +1,3 @@
+# Frozen files: their published SHA-256 must not depend on the line endings of each system.
+docs/poc2/PLAN.md text eol=lf
+data/validation/poc2/* text eol=lf

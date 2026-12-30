@@ -1,0 +1,4 @@
+metric,ok,total,value,ci95_low,ci95_high
+correct_A_season,40,40,1.0,0.9124,1.0
+correct_B_series_only,38,40,0.95,0.835,0.9862
+correct_C_unknown,38,40,0.95,0.835,0.9862
