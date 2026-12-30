@@ -1,0 +1,7 @@
+review,metric,ok,total,value,ci95_low,ci95_high
+merges 2-validation,right_work,150,150,1.0,0.975,1.0
+merges 2-validation,right_work_and_scope,149,150,0.9933,0.9632,0.9988
+merges 3-random,right_work,200,200,1.0,0.9812,1.0
+merges 3-random,right_work_and_scope,197,200,0.985,0.9568,0.9949
+broadcasts since 2020,is_a_production,56,60,0.9333,0.8407,0.9738
+broadcasts since 2020,in_wikidata,52,55,0.9455,0.8515,0.9813

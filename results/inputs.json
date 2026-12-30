@@ -1,0 +1,36 @@
+{
+  "sources": {
+    "madb": {
+      "records": 10844,
+      "dataset_versions": [
+        "1.2.23"
+      ],
+      "retrieved_from": "2026-12-30T14:30:38+00:00",
+      "retrieved_to": "2026-12-30T14:30:38+00:00",
+      "content_sha256": "d2dff2341570f932e84b64e9e162796bf4faed3400b469054e685e5e3847e7dd"
+    },
+    "tvmaze": {
+      "records": 4372,
+      "dataset_versions": [
+        "live-api"
+      ],
+      "retrieved_from": "2026-12-30T14:32:32+00:00",
+      "retrieved_to": "2026-12-30T14:32:32+00:00",
+      "content_sha256": "f8eb01972e406675acdbdbd7e8a8f6f6500da9607864b80c65d2d4b4f51a0005"
+    },
+    "wikidata": {
+      "records": 9401,
+      "dataset_versions": [
+        "live-wdqs"
+      ],
+      "retrieved_from": "2026-12-30T14:29:17+00:00",
+      "retrieved_to": "2026-12-30T14:29:17+00:00",
+      "content_sha256": "8c507260d201fa73bd5838e43d41a4dfc14c2991eaaea920491bd6f10ad29de3"
+    }
+  },
+  "python": "3.13.17",
+  "packages": {
+    "httpx": "0.29.0",
+    "rapidfuzz": "4.0.1"
+  }
+}

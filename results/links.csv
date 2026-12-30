@@ -1,0 +1,11 @@
+pair,relation,status,links
+madb-tvmaze,broadcast_of,review,179
+madb-tvmaze,same_as,auto,598
+madb-tvmaze,same_as,review,328
+madb-wikidata,broadcast_of,review,1184
+madb-wikidata,part_of,review,306
+madb-wikidata,same_as,auto,2160
+madb-wikidata,same_as,review,1601
+tvmaze-wikidata,part_of,review,95
+tvmaze-wikidata,same_as,auto,3411
+tvmaze-wikidata,same_as,review,515

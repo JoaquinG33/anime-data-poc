@@ -1,0 +1,29 @@
+reason,links
+scope unverified: end date missing,807
+start dates N days apart,488
+end dates differ: season against whole run,402
+missing start date,340
+start date without day precision,273
+end dates differ: one record may cover only part of the run,262
+format tv/ova,155
+format movie/tv,152
+format tv/movie,100
+season None/N,69
+format movie/short,59
+movie/ova/special marker on one side only,55
+format movie/ova,48
+identifier contradicted by date and title,44
+format tv/special,41
+season N/None,36
+shared identifier with dates N days apart,29
+season entity against sequel record,27
+identifier without any corroboration,22
+explicit first season on one side only,15
+title too short to be distinctive,14
+several automatic candidates,12
+a season entity starts on the same date: scope is ambiguous,8
+format tv/short,8
+format ona/movie,8
+format special/tv,2
+format movie/special,1
+season N/N,1

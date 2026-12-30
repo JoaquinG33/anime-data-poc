@@ -1,0 +1,60 @@
+{
+  "all": {
+    "providers": [
+      "madb",
+      "tvmaze",
+      "wikidata"
+    ],
+    "entities": 16940,
+    "merged_entities": 4356,
+    "auto_links": 6169,
+    "review_links": 2444,
+    "conflicts": 484,
+    "licenses": [
+      "cc-by-sa-4.0-tvmaze",
+      "cc0-1.0",
+      "madb-terms-2024"
+    ],
+    "contains_share_alike": true,
+    "build_seconds": 6.2
+  },
+  "no_tvmaze": {
+    "providers": [
+      "madb",
+      "wikidata"
+    ],
+    "entities": 16048,
+    "merged_entities": 2160,
+    "auto_links": 2160,
+    "review_links": 1601,
+    "conflicts": 268,
+    "licenses": [
+      "cc0-1.0",
+      "madb-terms-2024"
+    ],
+    "contains_share_alike": false,
+    "build_seconds": 4.8
+  },
+  "wikidata_only": {
+    "providers": [
+      "wikidata"
+    ],
+    "entities": 9401,
+    "merged_entities": 0,
+    "auto_links": 0,
+    "review_links": 0,
+    "conflicts": 0,
+    "licenses": [
+      "cc0-1.0"
+    ],
+    "contains_share_alike": false,
+    "build_seconds": 3.0
+  },
+  "evaluation_seconds": 26.4,
+  "round3_merge_sample": {
+    "population": 5938,
+    "sample": 200,
+    "matches_reviewed_pairs": true
+  },
+  "tvmaze_shows_with_random_detail": 500
+}

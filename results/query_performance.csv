@@ -1,0 +1,5 @@
+query,runs,median_ms,p95_ms
+entity_with_all_facts,200,0.079,0.137
+exact_title_lookup,200,0.053,0.065
+external_id_lookup,200,0.046,0.056
+substring_title_scan,30,6.425,7.045

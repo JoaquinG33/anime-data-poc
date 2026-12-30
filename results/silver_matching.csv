@@ -1,0 +1,13 @@
+pair,split,metric,ok,total,value,ci95_low,ci95_high
+wikidata-tvmaze,dev,auto_agreement_with_stated_ids,1401,1407,0.9957,0.9907,0.998
+wikidata-tvmaze,dev,auto_recall,1401,1828,0.7664,0.7465,0.7852
+wikidata-tvmaze,dev,auto_or_review_recall,1616,1828,0.884,0.8685,0.8979
+wikidata-tvmaze,test,auto_agreement_with_stated_ids,1394,1398,0.9971,0.9927,0.9989
+wikidata-tvmaze,test,auto_recall,1394,1754,0.7948,0.7752,0.813
+wikidata-tvmaze,test,auto_or_review_recall,1580,1754,0.9008,0.8859,0.9139
+wikidata-madb,dev,auto_agreement_with_stated_ids,225,243,0.9259,0.886,0.9526
+wikidata-madb,dev,auto_recall,225,356,0.632,0.5808,0.6805
+wikidata-madb,dev,auto_or_review_recall,317,356,0.8904,0.8537,0.9188
+wikidata-madb,test,auto_agreement_with_stated_ids,202,209,0.9665,0.9325,0.9837
+wikidata-madb,test,auto_recall,202,347,0.5821,0.5296,0.6329
+wikidata-madb,test,auto_or_review_recall,293,347,0.8444,0.8025,0.8787

@@ -21,9 +21,25 @@ htmlcov/
 
 # Downloaded source data, caches and databases (never versioned)
 /var/
+/data/*
+!/data/validation/
+/cache/
+/downloads/
 *.sqlite
 *.sqlite-*
+*.db
+*.building
 *.zip
+*.gz
+*.jsonld
+*.ttl
+
+# Temporary files and local scratch output
+*.log
+*.tmp
+*.part
+*.bak
+.claude/settings.local.json
 
 # Editors and OS
 .vscode/
