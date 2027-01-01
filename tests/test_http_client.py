@@ -25,6 +25,17 @@ def test_expired_cache_is_refetched(tmp_path):
     assert client.network_requests == 2
 
 
+def test_zero_ttl_expires_even_when_file_clock_runs_ahead(tmp_path, monkeypatch):
+    client, _ = make(tmp_path, lambda r: httpx.Response(200, json={"ok": True}))
+    with client:
+        client.fetch("https://x.test/a")
+        client.post_json("https://x.test/b", "{}", headers={})
+        monkeypatch.setattr("anime_poc.http_client.time.time", lambda: 1.0)
+        client.fetch("https://x.test/a", ttl=0)
+        client.post_json("https://x.test/b", "{}", headers={}, ttl=0)
+        assert client.network_requests == 4
+
+
 def test_429_honours_retry_after(tmp_path):
     answers = iter([httpx.Response(429, headers={"Retry-After": "7"}), httpx.Response(200, content=b"ok")])
     client, sleeps = make(tmp_path, lambda r: next(answers), min_interval=0)

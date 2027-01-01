@@ -126,6 +126,10 @@ Wikidata desde 2020 [V]: TV 81,7 % (1.059 de 1.296), ONA 59,0 %, películas 0 de
    se ha tocado desde entonces; su huella está en `results/poc2/model_cases_first_sha256.txt`.
 4. **Añadido:** colocación sin ambigüedad, reparación de texto y recuento de obras con imagen en TVmaze. Este último es el
    único dato que usa TVmaze.
+5. **Seguimiento del 01-01-2027.** Al faltar las descargas de diciembre en el equipo de la alfa, se
+   [reconstruyó la hoja ciega](../mvp/RESEARCH.md#desviaciones-del-plan) con los mismos 120 identificadores
+   y candidatas. Los textos y las fechas de Wikidata y del calendario se volvieron a consultar.
+   La revisión humana sigue pendiente. No se cambiaron el plan, las etiquetas ni las cifras de esta PoC.
 
 ## Reproducir
 

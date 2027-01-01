@@ -21,6 +21,7 @@ htmlcov/
 
 # Downloaded source data, caches and databases (never versioned)
 /var/
+/.impeccable/review/
 /data/*
 !/data/validation/
 /cache/

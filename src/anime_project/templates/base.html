@@ -1,0 +1,49 @@
+{% from "components.html" import icon %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#103633">
+  <title>{% block title %}Explorar{% endblock %} · Anime Project</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+</head>
+<body>
+  <a class="skip-link" href="#content" tabindex="0">Saltar al contenido</a>
+  <header class="site-head">
+    <div class="wrap head-inner">
+      <a class="brand" href="{{ url_for('catalog') }}">
+        <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true" fill="currentColor">
+          <path d="M1 10 17 2l17 8-17 8Z"/><path d="m1 17 4.8-2.4L17 20l12.2-5.5L34 17l-17 8Z"/>
+          <path d="m1 24 4.8-2.4L17 27l12.2-5.5L34 24l-17 8Z"/>
+        </svg>
+        <span>Anime Project</span>
+      </a>
+      <nav class="main-nav" aria-label="Principal">
+        <a href="{{ url_for('catalog') }}"{% if request.endpoint == 'catalog' or (request.endpoint == 'entry' and not is_list) %} aria-current="page"{% endif %}>
+          {{ icon('compass') }} Explorar
+        </a>
+        <a href="{{ url_for('watchlist') }}"{% if request.endpoint == 'watchlist' or (request.endpoint == 'entry' and is_list) %} aria-current="page"{% endif %}>
+          {{ icon('list') }} Mi lista{% if g.totals and g.totals.all %}<span class="count">{{ g.totals.all|number }}</span>{% endif %}
+        </a>
+      </nav>
+      <a class="about-link" href="{{ url_for('about') }}" aria-label="Sobre el catálogo"{% if request.endpoint == 'about' %} aria-current="page"{% endif %}>
+        {{ icon('info') }} <span>Sobre el catálogo</span>
+      </a>
+    </div>
+  </header>
+  <main class="wrap" id="content" tabindex="-1">
+    {% for message in get_flashed_messages() %}
+      <div class="notice" role="status">{{ icon("check") }} {{ message }}
+        <button type="button" data-dismiss hidden aria-label="Cerrar aviso">{{ icon("close", 17) }}</button>
+      </div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="wrap foot">
+    <span>Anime Project · Copia local{% if g.edition %} del {{ g.edition.built_at[:10]|date_es }}{% endif %}</span>
+    <a href="{{ url_for('about') }}">Datos de Wikidata · CC0 1.0</a>
+  </footer>
+</body>
+</html>

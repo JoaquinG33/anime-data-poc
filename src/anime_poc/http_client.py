@@ -7,6 +7,7 @@ import json
 import time
 from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Self
 
 import httpx
 
@@ -59,7 +60,7 @@ class HttpClient:
     def close(self) -> None:
         self._client.close()
 
-    def __enter__(self) -> HttpClient:
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *_: object) -> None:
@@ -120,7 +121,8 @@ class HttpClient:
         An answer refused by ``valid`` is retried like a server failure and never cached.
         """
         path = self._cache_path([url, dict(params or {}), dict(form or {}), accept])
-        if path.exists() and time.time() - path.stat().st_mtime < ttl:
+        # A filesystem timestamp can lead the process clock slightly. Zero always means expired.
+        if ttl > 0 and path.exists() and time.time() - path.stat().st_mtime < ttl:
             return path.read_bytes()
 
         def send() -> httpx.Response:
@@ -140,7 +142,7 @@ class HttpClient:
     def post_json(self, url: str, body: str, *, headers: Mapping[str, str], ttl: float = 86400):
         """POST a JSON body. ``headers`` may hold credentials: they never reach the cache."""
         path = self._cache_path([url, body])
-        if path.exists() and time.time() - path.stat().st_mtime < ttl:
+        if ttl > 0 and path.exists() and time.time() - path.stat().st_mtime < ttl:
             return json.loads(path.read_bytes())
         sent = {"Content-Type": "application/json", "Accept": "application/json", **headers}
         response = self._with_retries(lambda: self._client.post(url, content=body, headers=sent), url)

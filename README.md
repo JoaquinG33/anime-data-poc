@@ -1,12 +1,42 @@
-# anime-data-poc
+# Anime Project
 
-Investigación para saber si es viable construir y mantener un catálogo comercial de anime, en dos pruebas de concepto.
+Alfa local para buscar anime, distinguir temporadas y retomar el visionado. Se apoya en dos pruebas de
+concepto sobre la viabilidad de un catálogo comercial. La aplicación usa únicamente datos estructurados de
+Wikidata. Las dos investigaciones conservan sus datos, criterios y conclusiones por separado.
 
-Es solo investigación y validación técnica: no incluye producto final ni interfaz gráfica.
+**Estado al 01-01-2027.** La copia verificada tiene 8.871 fichas, incluidas 1.303 temporadas asociadas
+a 449 series. Otras series solo permiten registrar la obra completa. El catálogo es parcial y la lista
+es privada para esta instalación. Siguen pendientes la medición real de Annict, la revisión ciega por
+una persona experta y las condiciones de lanzamiento de la [PoC 2](docs/poc2/DECISION.md).
 
-**Empieza por la conclusión: [PoC 2](docs/poc2/DECISION.md)**, que parte de la [PoC 1](docs/DECISION.md).
+## Empezar en Windows
 
-## Documentación
+Si ya tienes el entorno de esta entrega, abre `start.cmd` desde el Explorador de archivos. Para instalar
+desde cero necesitas Python 3.12 o posterior, PowerShell y conexión para las dependencias y la primera copia.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -c requirements-tested.txt .
+.\.venv\Scripts\python.exe -m anime_project serve --open
+```
+
+El primer inicio prepara y audita los datos. Puede tardar varios minutos. Después funciona sin conexión.
+Abre [Anime Project en este equipo](http://127.0.0.1:8765/) y deja la consola abierta. Para detenerlo usa
+**Ctrl+C**. Si falla la conexión, repite la orden de arranque. La caché conserva los lotes ya recibidos.
+
+1. Busca por título o alias en español, inglés o japonés. También puedes probar un identificador de Wikidata.
+2. Elige una temporada con los enlaces T1, T2 o abre la ficha de la serie para ver el desglose.
+3. Guarda tu estado y los episodios vistos. En **Mi lista**, usa el botón de un episodio para avanzar.
+
+| Documento | Cuándo usarlo |
+|---|---|
+| [Guía de uso](docs/mvp/USAGE.md) | Instalar en otros sistemas, actualizar, guardar una copia o resolver errores |
+| [Alcance](PRODUCT.md) y [criterios](docs/mvp/ACCEPTANCE.md) | Entender qué se quería probar |
+| [Seguimiento](docs/mvp/STATUS.md) y [verificación](docs/mvp/VALIDATION.md) | Consultar resultados, limitaciones y siguientes decisiones |
+| [Desarrollo](docs/mvp/DEVELOPMENT.md) y [diseño](DESIGN.md) | Modificar la aplicación y repetir las pruebas |
+| [Comprobaciones pendientes](docs/mvp/RESEARCH.md) | Preparar la revisión experta y medir Annict cuando haya acceso |
+
+## Investigaciones de partida
 
 ### PoC 2: Annict, temporadas, imágenes y costes
 
@@ -35,25 +65,26 @@ Es solo investigación y validación técnica: no incluye producto final ni inte
 | [RESEARCH_PROPOSAL.md](docs/RESEARCH_PROPOSAL.md) | Propuesta que dio lugar a la PoC 2 |
 | [AGENTS.md](AGENTS.md) | Instrucciones para agentes de desarrollo |
 
-## Instalación
+## Entorno de investigación y desarrollo
 
-Requiere Python 3.12 o posterior. En PowerShell:
+Para trabajar con el código de este repositorio en Windows, instala en modo editable.
 
 ```powershell
-$venv = "$env:LOCALAPPDATA\anime-data-poc\venv"      # fuera de OneDrive
-py -3.13 -m venv $venv
-& "$venv\Scripts\Activate.ps1"
-python -m pip install -e ".[dev]"
-python -m pytest
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -c requirements-tested.txt -e ".[dev,browser]"
+.\.venv\Scripts\python.exe -m pytest
 ```
 
-## Ejecución
+## Reproducción de las PoC
+
+Estas órdenes históricas son independientes de la aplicación. En los ejemplos, `python` es el intérprete
+del entorno de desarrollo. Las evaluaciones regeneran archivos publicados. Hazlas sobre una copia si
+quieres conservar las mediciones de referencia. Las muestras y etiquetas manuales están congeladas.
 
 ```powershell
 python -m anime_poc.cli ingest wikidata            # unos minutos
 python -m anime_poc.cli ingest madb                # segundos
 python -m anime_poc.cli ingest tvmaze              # unos 4 minutos, por el límite de la API
-python -m anime_poc.cli sample                     # hoja de candidatos para etiquetar
 python -m anime_poc.cli ingest tvmaze --details    # alias y temporadas de las series seleccionadas
 python -m anime_poc.cli build                      # catálogo con las tres fuentes
 python -m anime_poc.cli build --exclude tvmaze     # catálogo sin TVmaze
@@ -77,8 +108,10 @@ Salvo Annict, ninguna fuente necesita claves ni cuentas. No guardes el token en 
 ## Estructura
 
 ```
-src/anime_poc/      código (adaptadores en providers/, segunda prueba en poc2/)
-tests/              pruebas sin red
+src/anime_project/  aplicación privada y construcción de su índice
+src/anime_poc/      adaptadores en providers/ y segunda prueba en poc2/
+tests/              pruebas sin red y comprobaciones de navegador en tests/mvp/
+scripts/            herramientas de investigación fuera de la aplicación
 data/validation/    muestra e identificadores etiquetados a mano
 results/            tablas generadas por «evaluate»
 docs/               documentación

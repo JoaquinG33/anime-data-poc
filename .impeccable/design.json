@@ -1,0 +1,390 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2027-01-01T11:19:59Z",
+  "title": "Anime Project",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Papel",
+        "canonical": "#f4f7f5",
+        "tonalRamp": [
+          "oklch(15% 0.0008 157)",
+          "oklch(27% 0.002 157)",
+          "oklch(38% 0.0032 157)",
+          "oklch(49% 0.0041 157)",
+          "oklch(61% 0.0039 157)",
+          "oklch(72% 0.0032 157)",
+          "oklch(84% 0.0021 157)",
+          "oklch(95% 0.0007 157)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Blanco de lectura",
+        "canonical": "#fff",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(27% 0 0)",
+          "oklch(38% 0 0)",
+          "oklch(49% 0 0)",
+          "oklch(61% 0 0)",
+          "oklch(72% 0 0)",
+          "oklch(84% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#132d2c",
+        "tonalRamp": [
+          "oklch(15% 0.0061 192)",
+          "oklch(27% 0.0157 192)",
+          "oklch(38% 0.025 192)",
+          "oklch(49% 0.0321 192)",
+          "oklch(61% 0.0305 192)",
+          "oklch(72% 0.025 192)",
+          "oklch(84% 0.0161 192)",
+          "oklch(95% 0.0055 192)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Texto auxiliar",
+        "canonical": "#506665",
+        "tonalRamp": [
+          "oklch(15% 0.005 193)",
+          "oklch(27% 0.0129 193)",
+          "oklch(38% 0.0206 193)",
+          "oklch(49% 0.0264 193)",
+          "oklch(61% 0.0251 193)",
+          "oklch(72% 0.0206 193)",
+          "oklch(84% 0.0132 193)",
+          "oklch(95% 0.0045 193)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Separador",
+        "canonical": "#d8e2de",
+        "tonalRamp": [
+          "oklch(15% 0.0023 170)",
+          "oklch(27% 0.0059 170)",
+          "oklch(38% 0.0094 170)",
+          "oklch(49% 0.012 170)",
+          "oklch(61% 0.0114 170)",
+          "oklch(72% 0.0094 170)",
+          "oklch(84% 0.006 170)",
+          "oklch(95% 0.002 170)"
+        ]
+      },
+      "edge": {
+        "role": "neutral",
+        "displayName": "Borde de campo",
+        "canonical": "#718b85",
+        "tonalRamp": [
+          "oklch(15% 0.0059 180)",
+          "oklch(27% 0.0152 180)",
+          "oklch(38% 0.0242 180)",
+          "oklch(49% 0.031 180)",
+          "oklch(61% 0.0295 180)",
+          "oklch(72% 0.0242 180)",
+          "oklch(84% 0.0155 180)",
+          "oklch(95% 0.0053 180)"
+        ]
+      },
+      "petrol": {
+        "role": "primary",
+        "displayName": "Verde petróleo",
+        "canonical": "#103633",
+        "tonalRamp": [
+          "oklch(15% 0.0081 188)",
+          "oklch(27% 0.021 188)",
+          "oklch(38% 0.0334 188)",
+          "oklch(49% 0.0429 188)",
+          "oklch(61% 0.0407 188)",
+          "oklch(72% 0.0334 188)",
+          "oklch(84% 0.0214 188)",
+          "oklch(95% 0.0073 188)"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Verde de acción",
+        "canonical": "#006856",
+        "tonalRamp": [
+          "oklch(15% 0.0165 175)",
+          "oklch(27% 0.0426 175)",
+          "oklch(38% 0.0678 175)",
+          "oklch(49% 0.0869 175)",
+          "oklch(61% 0.0825 175)",
+          "oklch(72% 0.0678 175)",
+          "oklch(84% 0.0434 175)",
+          "oklch(95% 0.0148 175)"
+        ]
+      },
+      "active": {
+        "role": "primary",
+        "displayName": "Verde oscuro",
+        "canonical": "#054c42",
+        "tonalRamp": [
+          "oklch(15% 0.0125 180)",
+          "oklch(27% 0.0323 180)",
+          "oklch(38% 0.0514 180)",
+          "oklch(49% 0.0659 180)",
+          "oklch(61% 0.0626 180)",
+          "oklch(72% 0.0514 180)",
+          "oklch(84% 0.0329 180)",
+          "oklch(95% 0.0112 180)"
+        ]
+      },
+      "soft": {
+        "role": "primary",
+        "displayName": "Menta",
+        "canonical": "#e2f4ed",
+        "tonalRamp": [
+          "oklch(15% 0.004 171)",
+          "oklch(27% 0.0103 171)",
+          "oklch(38% 0.0165 171)",
+          "oklch(49% 0.0211 171)",
+          "oklch(61% 0.02 171)",
+          "oklch(72% 0.0165 171)",
+          "oklch(84% 0.0106 171)",
+          "oklch(95% 0.0036 171)"
+        ]
+      },
+      "bright": {
+        "role": "secondary",
+        "displayName": "Amarillo de selección",
+        "canonical": "#ffda60",
+        "tonalRamp": [
+          "oklch(15% 0.0275 92)",
+          "oklch(27% 0.0709 92)",
+          "oklch(38% 0.1129 92)",
+          "oklch(49% 0.1447 92)",
+          "oklch(61% 0.1375 92)",
+          "oklch(72% 0.1129 92)",
+          "oklch(84% 0.0723 92)",
+          "oklch(95% 0.0246 92)"
+        ]
+      },
+      "warning": {
+        "role": "tertiary",
+        "displayName": "Ámbar de revisión",
+        "canonical": "#874700",
+        "tonalRamp": [
+          "oklch(15% 0.0212 58)",
+          "oklch(27% 0.0548 58)",
+          "oklch(38% 0.0872 58)",
+          "oklch(49% 0.1118 58)",
+          "oklch(61% 0.1062 58)",
+          "oklch(72% 0.0872 58)",
+          "oklch(84% 0.0559 58)",
+          "oklch(95% 0.019 58)"
+        ]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Rojo de eliminación",
+        "canonical": "#a4302b",
+        "tonalRamp": [
+          "oklch(15% 0.0291 27)",
+          "oklch(27% 0.0749 27)",
+          "oklch(38% 0.1193 27)",
+          "oklch(49% 0.153 27)",
+          "oklch(61% 0.1453 27)",
+          "oklch(72% 0.1193 27)",
+          "oklch(84% 0.0765 27)",
+          "oklch(95% 0.026 27)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "body": {
+        "displayName": "Texto",
+        "purpose": "Lectura de la ficha y texto general."
+      },
+      "page": {
+        "displayName": "Página",
+        "purpose": "Encabezado principal de la vista."
+      },
+      "section": {
+        "displayName": "Sección",
+        "purpose": "Agrupa los datos de la ficha."
+      },
+      "result": {
+        "displayName": "Título",
+        "purpose": "Identifica el enlace que abre la ficha."
+      },
+      "original": {
+        "displayName": "Nombre japonés",
+        "purpose": "Muestra la segunda línea del título."
+      },
+      "metadata": {
+        "displayName": "Datos breves",
+        "purpose": "Distingue formato, estreno y episodios."
+      },
+      "label": {
+        "displayName": "Etiqueta",
+        "purpose": "Identifica un campo del formulario."
+      },
+      "button": {
+        "displayName": "Acción",
+        "purpose": "Indica la operación disponible."
+      },
+      "season": {
+        "displayName": "Temporada",
+        "purpose": "Permite abrir una temporada por su número."
+      },
+      "disclosure": {
+        "displayName": "Resumen",
+        "purpose": "Permite consultar detalles de procedencia y otros nombres."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "saved",
+        "value": "220ms cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "Entrada de la confirmación cuando el navegador permite movimiento."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "search-wrap",
+        "value": "63rem"
+      },
+      {
+        "name": "entry-stack",
+        "value": "54rem"
+      },
+      {
+        "name": "compact-nav",
+        "value": "43rem"
+      },
+      {
+        "name": "narrow-gutter",
+        "value": "23rem"
+      },
+      {
+        "name": "tracker-min-width",
+        "value": "54rem"
+      },
+      {
+        "name": "tracker-min-height",
+        "value": "44rem"
+      },
+      {
+        "name": "container-actions",
+        "value": "49rem"
+      },
+      {
+        "name": "container-compact",
+        "value": "32rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Acción principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Guarda el progreso de la ficha abierta.",
+      "html": "<button type=\"button\" class=\"ds-primary\"><svg class=\"ds-icon\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m4.5 12.5 5 5 10-11\"/></svg> Guardar cambios</button>",
+      "css": ".ds-primary { box-sizing: border-box; font-family: \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, sans-serif; font-size: 1rem; min-inline-size: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-block-size: 3rem; border: 1px solid transparent; border-radius: var(--control, .5rem); padding: .56rem 1.1rem; font-weight: 660; text-align: center; line-height: 1.3; text-decoration: none; background: var(--accent, #006856); color: #fff; } .ds-primary:hover, .ds-primary:active { background: var(--active, #054c42); color: #fff; } .ds-primary:focus-visible { outline: .1875rem solid var(--accent, #006856); outline-offset: .19rem; } .ds-primary:disabled { color: var(--edge, #718b85); cursor: default; background: var(--paper, #f4f7f5); border-color: var(--line, #d8e2de); } .ds-icon { flex: none; vertical-align: -.18em; }"
+    },
+    {
+      "name": "Acción secundaria",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Permite añadir una obra sin salir de la lista.",
+      "html": "<button type=\"button\" class=\"ds-secondary\"><svg class=\"ds-icon\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg> Añadir a mi lista</button>",
+      "css": ".ds-secondary { box-sizing: border-box; font-family: \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, sans-serif; font-size: 1rem; min-inline-size: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-block-size: 3rem; border: 1px solid transparent; border-radius: var(--control, .5rem); padding: .56rem 1.1rem; font-weight: 660; text-align: center; line-height: 1.3; text-decoration: none; background: var(--surface, #fff); color: var(--accent, #006856); border-color: #97bdb2; } .ds-secondary:hover, .ds-secondary:active { color: var(--active, #054c42); border-color: var(--accent, #006856); background: var(--soft, #e2f4ed); } .ds-secondary:focus-visible { outline: .1875rem solid var(--accent, #006856); outline-offset: .19rem; } .ds-secondary:disabled { color: var(--edge, #718b85); cursor: default; background: var(--paper, #f4f7f5); border-color: var(--line, #d8e2de); } .ds-icon { flex: none; vertical-align: -.18em; }"
+    },
+    {
+      "name": "Confirmación de borrado",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Aparece al desplegar la acción para quitar un registro.",
+      "html": "<button type=\"button\" class=\"ds-danger\">Confirmar eliminación</button>",
+      "css": ".ds-danger { box-sizing: border-box; font-family: \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, sans-serif; font-size: 1rem; min-inline-size: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-block-size: 3rem; border: 1px solid transparent; border-radius: var(--control, .5rem); padding: .56rem 1.1rem; font-weight: 660; text-align: center; line-height: 1.3; text-decoration: none; color: #fff; background: var(--danger, #a4302b); } .ds-danger:hover, .ds-danger:active { background: #7b211d; } .ds-danger:focus-visible { outline: .1875rem solid var(--accent, #006856); outline-offset: .19rem; } .ds-danger:disabled { color: var(--edge, #718b85); cursor: default; background: var(--paper, #f4f7f5); border-color: var(--line, #d8e2de); }"
+    },
+    {
+      "name": "Búsqueda por título",
+      "kind": "input",
+      "refersTo": "search-input",
+      "description": "La etiqueta sigue visible mientras se escribe un alias.",
+      "html": "<div class=\"ds-field\"><label for=\"ds-query\">Título o alias</label><div class=\"ds-wrap\"><svg class=\"ds-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"10.5\" cy=\"10.5\" r=\"7\"/><path d=\"m16 16 5.5 5.5\"/></svg><input id=\"ds-query\" type=\"search\" maxlength=\"120\" placeholder=\"Español, inglés o japonés\" enterkeyhint=\"search\"></div></div>",
+      "css": ".ds-field { box-sizing: border-box; font-family: \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, sans-serif; font-size: 1rem; line-height: 1.5; color: var(--ink, #132d2c); min-inline-size: 0; } .ds-field label { display: block; font-size: .94rem; font-weight: 640; margin-block-end: .42rem; } .ds-wrap { position: relative; } .ds-icon { flex: none; vertical-align: -.18em; color: var(--muted, #506665); position: absolute; inset-block-start: 50%; transform: translateY(-50%); pointer-events: none; inset-inline-start: .92rem; } .ds-field input { box-sizing: border-box; caret-color: var(--accent, #006856); font: inherit; color: inherit; min-inline-size: 0; display: block; border: 1px solid var(--edge, #718b85); border-radius: var(--control, .5rem); inline-size: 100%; block-size: 3rem; padding-inline: .9rem; background: var(--surface, #fff); padding-inline-start: 2.85rem; } .ds-field input::placeholder { color: #5a706d; opacity: 1; } .ds-field input:hover, .ds-field input:active { border-color: var(--accent, #006856); } .ds-field input:focus-visible { outline: .1875rem solid var(--accent, #006856); outline-offset: .19rem; } .ds-field input:user-invalid { border-color: var(--danger, #a4302b); }"
+    },
+    {
+      "name": "Navegación principal",
+      "kind": "nav",
+      "refersTo": "main-nav",
+      "description": "El icono y la línea amarilla identifican la vista seleccionada.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Principal\"><a href=\"#ds-explore\" aria-current=\"page\"><svg class=\"ds-icon\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9.3\"/><path d=\"m16.5 7.5-2.7 6.3-6.3 2.7 2.7-6.3Z\"/></svg> Explorar</a><a href=\"#ds-list\"><svg class=\"ds-icon\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1Z\"/></svg> Mi lista</a></nav>",
+      "css": ".ds-nav { box-sizing: border-box; font-family: \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, sans-serif; font-size: 1rem; line-height: 1.5; display: flex; text-decoration: none; align-self: stretch; align-items: stretch; gap: clamp(1rem, 3vw, 2.5rem); background: var(--petrol, #103633); color: #fff; min-block-size: 4.5rem; } .ds-nav a { text-underline-offset: .18em; text-decoration-thickness: .075em; display: flex; gap: .55rem; align-items: center; color: #dcf0e9; text-decoration: none; min-block-size: 3rem; font-weight: 570; position: relative; padding-inline: .3rem; } .ds-icon { flex: none; vertical-align: -.18em; } .ds-nav a:hover, .ds-nav a:active { color: #fff; } .ds-nav [aria-current] { color: #fff; } .ds-nav [aria-current]::after { content: \"\"; position: absolute; inset: auto 0 0; block-size: .23rem; background: var(--bright, #ffda60); } .ds-nav [aria-current] .ds-icon { color: var(--bright, #ffda60); } .ds-nav a:focus-visible { outline: .1875rem solid var(--accent, #006856); outline-color: var(--bright, #ffda60); outline-offset: -.1rem; }"
+    },
+    {
+      "name": "Fila de resultados",
+      "kind": "custom",
+      "refersTo": "results",
+      "description": "Ejemplo de una inicial decorativa y un enlace que ocupa la fila completa.",
+      "html": "<ul class=\"ds-results\" role=\"list\"><li class=\"ds-result\"><span class=\"ds-stamp\" aria-hidden=\"true\">T</span><div><h2><a href=\"#ds-entry\">Título de ejemplo<span class=\"ds-arrow\"><svg class=\"ds-icon\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m9 5 7 7-7 7\"/></svg></span></a></h2><div class=\"ds-meta\"><span>Serie de TV</span></div></div></li></ul>",
+      "css": ".ds-results { margin: 0; overflow-wrap: anywhere; box-sizing: border-box; font-family: \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, sans-serif; font-size: 1rem; line-height: 1.5; color: var(--ink, #132d2c); background: var(--surface, #fff); border: 1px solid var(--line, #d8e2de); border-radius: var(--radius, .8rem); list-style: none; padding: 0; container-type: inline-size; } .ds-result { display: grid; align-items: center; gap: 1.3rem; position: relative; padding: 1.3rem 1.45rem; grid-template-columns: auto minmax(0, 1fr) auto; padding-inline-end: 3.8rem; border-start-start-radius: inherit; border-start-end-radius: inherit; border-end-start-radius: inherit; border-end-end-radius: inherit; } .ds-result:hover, .ds-result:active { background: #f8fcfa; } .ds-stamp { display: grid; place-items: center; font-size: 2.35rem; font-weight: 720; line-height: 1; inline-size: 4.35rem; block-size: 5.2rem; border-radius: .62rem; background: #b4e8d3; color: #155643; } .ds-result h2 { margin: 0; text-wrap: balance; font-weight: 710; letter-spacing: -.02em; font-size: clamp(1.14rem, 1rem + .4vw, 1.35rem); line-height: 1.26; } .ds-result h2 a { text-underline-offset: .18em; text-decoration-thickness: .075em; color: var(--ink, #132d2c); text-decoration: none; } .ds-result h2 a::after { content: \"\"; position: absolute; inset: 0; border-radius: var(--radius, .8rem); } .ds-result h2 a:hover, .ds-result h2 a:active { color: var(--accent, #006856); text-decoration: underline; } .ds-result h2 a:focus-visible { outline: none; } .ds-result h2 a:focus-visible::after { outline: 3px solid var(--accent, #006856); outline-offset: -3px; } .ds-arrow { color: var(--muted, #506665); position: absolute; inset-inline-end: 1.4rem; inset-block-start: calc(50% - .8rem); } .ds-icon { flex: none; vertical-align: -.18em; } .ds-meta { color: var(--muted, #506665); display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 1.1rem; overflow: clip; font-size: .925rem; line-height: 1.55; margin-block-start: .35rem; pointer-events: none; } .ds-meta > :first-child { color: #305c55; font-weight: 600; } @container (max-width: 49rem) { .ds-result { grid-template-columns: auto minmax(0, 1fr); gap: .75rem 1rem; padding: 1rem; } .ds-result > div { padding-inline-end: 1.35rem; } .ds-arrow { inset: 1rem 1rem auto auto; } .ds-stamp { align-self: start; inline-size: 3.7rem; block-size: 4.45rem; font-size: 2rem; } } @container (max-width: 32rem) { .ds-result { gap: .8rem; padding: 1.1rem .95rem; } .ds-result h2 { font-size: 1.12rem; } .ds-stamp { inline-size: 3.1rem; block-size: 3.9rem; font-size: 1.8rem; } .ds-arrow { inset-inline-end: .65rem; } }"
+    },
+    {
+      "name": "Accesos a temporadas",
+      "kind": "chip",
+      "refersTo": "season-link",
+      "description": "Ejemplo con un hueco en la numeración y tres estados de visionado.",
+      "html": "<div class=\"ds-seasons\"><a href=\"#ds-t1\" class=\"ds-season ds-completed\" aria-label=\"Temporada 1, completado\">T1</a><a href=\"#ds-t3\" class=\"ds-season ds-watching\" aria-label=\"Temporada 3, viendo\">T3</a><a href=\"#ds-t4\" class=\"ds-season ds-planned\" aria-label=\"Temporada 4, por ver\">T4</a><a href=\"#ds-t5\" class=\"ds-season\" aria-label=\"Temporada 5\">T5</a></div>",
+      "css": ".ds-seasons { box-sizing: border-box; font-family: \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, sans-serif; font-size: 1rem; line-height: 1.5; color: var(--ink, #132d2c); display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .42rem; } .ds-season { box-sizing: border-box; text-underline-offset: .18em; text-decoration-thickness: .075em; display: inline-flex; align-items: center; justify-content: center; gap: .45rem; border: 1px solid transparent; border-radius: var(--control, .5rem); font-weight: 660; text-align: center; line-height: 1.3; text-decoration: none; background: var(--surface, #fff); color: var(--accent, #006856); min-block-size: 2.55rem; min-inline-size: 2.8rem; padding: .38rem .48rem; font-size: .94rem; font-variant-numeric: tabular-nums; border-color: #bfd5ce; } .ds-season:hover, .ds-season:active { color: var(--active, #054c42); border-color: var(--accent, #006856); background: var(--soft, #e2f4ed); } .ds-season:focus-visible { outline: .1875rem solid var(--accent, #006856); outline-offset: .19rem; } .ds-season.ds-planned { border-color: var(--accent, #006856); border-style: dashed; } .ds-season.ds-watching { color: var(--active, #054c42); background: var(--soft, #e2f4ed); text-decoration: underline; } .ds-season.ds-completed { color: #fff; background: var(--active, #054c42); }"
+    },
+    {
+      "name": "Contador de episodios",
+      "kind": "input",
+      "refersTo": "step",
+      "description": "El control para restar se desactiva al llegar a cero.",
+      "html": "<div class=\"ds-field\"><label for=\"ds-seen\">Episodios vistos</label><div class=\"ds-stepper\"><button class=\"ds-step\" type=\"button\" disabled aria-label=\"Restar un episodio\"><svg class=\"ds-icon\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/></svg></button><input id=\"ds-seen\" type=\"number\" min=\"0\" value=\"0\" required inputmode=\"numeric\"><button class=\"ds-step\" type=\"button\" aria-label=\"Sumar un episodio\"><svg class=\"ds-icon\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg></button></div></div>",
+      "css": ".ds-field { box-sizing: border-box; font-family: \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, sans-serif; font-size: 1rem; line-height: 1.5; color: var(--ink, #132d2c); min-inline-size: 0; } .ds-field label { display: block; font-size: .94rem; font-weight: 640; margin-block-end: .42rem; } .ds-stepper { display: flex; gap: .45rem; } .ds-stepper input { box-sizing: border-box; caret-color: var(--accent, #006856); font: inherit; color: inherit; min-inline-size: 0; display: block; border: 1px solid var(--edge, #718b85); border-radius: var(--control, .5rem); inline-size: 100%; block-size: 3rem; padding-inline: .9rem; background: var(--surface, #fff); text-align: center; font-variant-numeric: tabular-nums; font-weight: 620; appearance: textfield; } .ds-stepper input::-webkit-inner-spin-button { appearance: none; } .ds-stepper input:hover, .ds-stepper input:active { border-color: var(--accent, #006856); } .ds-stepper input:user-invalid { border-color: var(--danger, #a4302b); } .ds-stepper input:focus-visible { outline: .1875rem solid var(--accent, #006856); outline-offset: .19rem; } .ds-step { box-sizing: border-box; font: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-block-size: 3rem; border: 1px solid transparent; border-radius: var(--control, .5rem); font-weight: 660; text-align: center; line-height: 1.3; text-decoration: none; background: var(--surface, #fff); color: var(--accent, #006856); border-color: #97bdb2; padding: 0; min-inline-size: 3rem; } .ds-step:enabled:hover, .ds-step:enabled:active { color: var(--active, #054c42); border-color: var(--accent, #006856); background: var(--soft, #e2f4ed); } .ds-step:disabled { color: var(--edge, #718b85); cursor: default; background: var(--paper, #f4f7f5); border-color: var(--line, #d8e2de); } .ds-step:focus-visible { outline: .1875rem solid var(--accent, #006856); outline-offset: .19rem; } .ds-icon { flex: none; vertical-align: -.18em; }"
+    },
+    {
+      "name": "Procedencia de los datos",
+      "kind": "custom",
+      "refersTo": "disclosure",
+      "description": "El resumen abre la información sin abandonar la ficha.",
+      "html": "<details class=\"ds-disclosure\"><summary>Procedencia de los datos <svg class=\"ds-icon\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m5 9 7 7 7-7\"/></svg></summary><p>Los valores derivados se normalizaron o se calcularon a partir de los campos indicados.</p></details>",
+      "css": ".ds-disclosure { box-sizing: border-box; font-family: \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, sans-serif; font-size: 1rem; line-height: 1.5; color: var(--ink, #132d2c); padding-block: .65rem; } .ds-disclosure summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-size: 1.15rem; font-weight: 640; min-block-size: 3rem; color: var(--accent, #006856); } .ds-disclosure summary::-webkit-details-marker { display: none; } .ds-icon { flex: none; vertical-align: -.18em; } .ds-disclosure summary:hover, .ds-disclosure summary:active { color: var(--active, #054c42); text-decoration: underline; text-underline-offset: .25rem; } .ds-disclosure summary:focus-visible { outline: .1875rem solid var(--accent, #006856); outline-offset: .19rem; } .ds-disclosure[open] { padding-block-end: 1.5rem; } .ds-disclosure[open] summary .ds-icon:last-child { transform: rotate(180deg); } .ds-disclosure p { margin: 0; max-inline-size: 72ch; margin-block-start: .8rem; line-height: 1.65; }"
+    },
+    {
+      "name": "Confirmación de guardado",
+      "kind": "custom",
+      "refersTo": "notice",
+      "description": "El aviso permanece en la página hasta que se cierra o se cambia de vista.",
+      "html": "<div class=\"ds-notice\" role=\"status\"><svg class=\"ds-icon\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m4.5 12.5 5 5 10-11\"/></svg> Progreso guardado.<button type=\"button\" aria-label=\"Cerrar aviso\"><svg class=\"ds-icon\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 6 12 12M6 18 18 6\"/></svg></button></div>",
+      "css": ".ds-notice { box-sizing: border-box; font-family: \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, sans-serif; font-size: 1rem; line-height: 1.5; display: flex; align-items: center; flex-wrap: wrap; position: relative; z-index: 1; inline-size: fit-content; padding: .55rem .7rem .55rem 1rem; color: white; background: var(--petrol, #103633); border-radius: var(--control, .5rem); gap: .55rem; margin-block-start: 1rem; } .ds-icon { flex: none; vertical-align: -.18em; } .ds-notice > .ds-icon { color: var(--bright, #ffda60); } .ds-notice button { box-sizing: border-box; font: inherit; cursor: pointer; border: 0; padding: 0; background: transparent; color: white; display: grid; place-items: center; min-inline-size: 2.5rem; min-block-size: 2.5rem; } .ds-notice button:hover, .ds-notice button:active { cursor: pointer; } .ds-notice button:focus-visible { outline: .1875rem solid var(--accent, #006856); outline-offset: .19rem; outline-color: var(--bright, #ffda60); } @media (prefers-reduced-motion: no-preference) { .ds-notice { animation: ds-saved 220ms cubic-bezier(.16, 1, .3, 1); } @keyframes ds-saved { from { transform: translateY(-.4rem); opacity: .6; } } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "El índice de temporadas",
+    "overview": "El título identifica la serie. A su lado, los números permiten abrir una temporada concreta. La inicial ayuda a reconocer\nla fila al volver a la lista, incluso si el nombre ocupa varias líneas.\n\nLa cabecera verde petróleo reúne la navegación y deja el fondo claro para la lectura. En cada fila se puede comparar\nel formato y el estreno antes de elegir qué ver. En la ficha, el progreso y los datos de origen tienen espacios propios.",
+    "keyCharacteristics": [
+      "Una superficie blanca compartida por todas las filas.",
+      "Nombres en su escritura original cuando están disponibles.",
+      "Temporadas numeradas y recuentos con cifras de ancho uniforme."
+    ],
+    "rules": [],
+    "dos": [
+      "Conserva los huecos de la numeración al mostrar las temporadas identificadas.",
+      "Mantén el título completo y los controles de la fila accesibles por teclado.",
+      "Distingue una fecha prevista de un estreno y avisa cuando haya datos por revisar."
+    ],
+    "donts": [
+      "No uses el color de la inicial para indicar progreso.",
+      "No dibujes una barra de avance si se desconoce el total de episodios.",
+      "No sustituyas los nombres por pósteres ni dependas de fuentes remotas."
+    ]
+  }
+}
