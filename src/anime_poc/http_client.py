@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import time
+import zipfile
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Self
@@ -19,6 +20,15 @@ RETRYABLE = {429, 500, 502, 503, 504}
 def mediawiki_ok(response: httpx.Response) -> bool:
     """MediaWiki reports overload ('maxlag') and other errors with HTTP 200."""
     return "mediawiki-api-error" not in response.headers and not response.content.startswith(b'{"error"')
+
+
+def json_ok(response: httpx.Response) -> bool:
+    """A maintenance page or a truncated answer can come with code 200: it must never reach the cache."""
+    try:
+        json.loads(response.content)
+    except ValueError:
+        return False
+    return True
 
 
 class FetchError(RuntimeError):
@@ -136,8 +146,8 @@ class HttpClient:
         self._write_cache(path, body)
         return body
 
-    def fetch_json(self, url: str, **kwargs):
-        return json.loads(self.fetch(url, **kwargs))
+    def fetch_json(self, url: str, *, valid: Callable[[httpx.Response], bool] | None = None, **kwargs):
+        return json.loads(self.fetch(url, valid=lambda r: json_ok(r) and (valid is None or valid(r)), **kwargs))
 
     def post_json(self, url: str, body: str, *, headers: Mapping[str, str], ttl: float = 86400):
         """POST a JSON body. ``headers`` may hold credentials: they never reach the cache."""
@@ -145,7 +155,7 @@ class HttpClient:
         if ttl > 0 and path.exists() and time.time() - path.stat().st_mtime < ttl:
             return json.loads(path.read_bytes())
         sent = {"Content-Type": "application/json", "Accept": "application/json", **headers}
-        response = self._with_retries(lambda: self._client.post(url, content=body, headers=sent), url)
+        response = self._with_retries(lambda: self._client.post(url, content=body, headers=sent), url, valid=json_ok)
         answer = response.json()
         if not answer.get("errors"):  # GraphQL reports errors with HTTP 200: never cache them
             self._write_cache(path, response.content)
@@ -170,5 +180,8 @@ class HttpClient:
         response = self._with_retries(lambda: self._client.get(url), url)
         tmp = target.with_suffix(target.suffix + ".part")
         tmp.write_bytes(response.content)
+        if target.suffix == ".zip" and not zipfile.is_zipfile(tmp):
+            tmp.unlink()
+            raise FetchError(f"{url} did not send a ZIP file")
         tmp.replace(target)
         return target

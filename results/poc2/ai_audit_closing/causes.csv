@@ -1,0 +1,10 @@
+supported,cause,impact,rows
+auditor,original_doubt_settled,source_coverage_only,1
+auditor,original_doubt_settled,system_failure_hidden,2
+auditor,record_missed_by_original,source_coverage_only,5
+auditor,record_missed_by_original,system_failure_hidden,2
+auditor,rule_applied,changes_season_count,1
+neither,record_missed_by_both,system_failure_hidden,1
+open,rule_gap,changes_season_count,1
+open,rule_gap,changes_system_verdict,1
+open,rule_gap,season_or_half_only,2

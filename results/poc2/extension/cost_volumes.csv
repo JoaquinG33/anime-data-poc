@@ -1,0 +1,13 @@
+volumes,input,value
+before,tv_seasons_per_year,255.2
+before,other_works_per_year,485.2
+before,catalogue_records,20245
+before,replaced_values_per_year,0.125
+before,ambiguous_structure,0.1336
+before,backlog_links,1601
+after,tv_seasons_per_year,298.5
+after,other_works_per_year,387.5
+after,catalogue_records,27507
+after,replaced_values_per_year,0.0227
+after,ambiguous_structure,0.0559
+after,backlog_links,1519

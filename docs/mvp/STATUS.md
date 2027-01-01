@@ -11,6 +11,10 @@ Se creó `develop` local en ese punto y se abrió una rama específica. El árbo
 No hay otras ramas remotas ni incidencias con requisitos adicionales. El encargo amplía las PoC a una
 alfa privada con interfaz y autoriza commits locales. No hay autorización para publicar ni fusionar.
 
+**Integración posterior.** La alfa se unió el mismo día al trabajo de la PoC 2.1 en `research/catalog-poc-2.1`.
+Se volvió a comprobar con datos reales. Ver [Integración con la PoC 2.1](VALIDATION.md#integración-con-la-poc-21).
+Lo que sigue es el registro de la entrega original, salvo las secciones finales.
+
 ## Ruta crítica
 
 | Hito | Depende de | Salida | Estado |
@@ -94,8 +98,9 @@ En paralelo se puede preparar la evaluación pendiente. Ningún hito local cambi
 ## Reanudar o recuperar el trabajo
 
 En la carpeta actual se puede ejecutar `start.cmd` y seguir la [guía de uso](USAGE.md).
-La base de Git sigue en `83c1c11`. El trabajo está en el árbol local, con archivos nuevos sin
-seguimiento. No descartar cambios ni depender de una clonación remota para recuperarlos.
+El código está en Git: la entrega original es `408f076`, en `feature/local-mvp`, y la versión integrada con la
+PoC 2.1 está en `research/catalog-poc-2.1`. Las carpetas de `var/` citadas abajo solo existen en el equipo
+donde se preparó la entrega.
 
 - `var/Anime-Project-0.2.0a1.zip` contiene el árbol de entrega sin historial, entornos, descargas,
   perfiles, credenciales ni capturas. Para una instalación limpia, descomprimir en otra carpeta
@@ -110,9 +115,8 @@ seguimiento. No descartar cambios ni depender de una clonación remota para recu
 
 ## Riesgos y siguientes acciones, por orden de prioridad
 
-1. Medir la presencia y los tres campos de Annict si el titular aporta acceso por API. En paralelo,
-   encargar a una persona experta la revisión ciega y cronometrada. La [hoja privada y las órdenes
-   de comprobación](RESEARCH.md) están listas. No entrenar ni ajustar con los casos reservados.
+1. Hacer la [auditoría ciega de la PoC 2.1](../poc2_1/AUDIT_HOWTO.md) y encargar a una persona experta la
+   revisión ciega y cronometrada. Las [órdenes de comprobación](RESEARCH.md) están listas. Annict ya se midió. No entrenar ni ajustar con los casos reservados.
 2. Observar a espectadores buscando una temporada y retomando el episodio después de un reinicio.
    Incluir series sin desglose y nombres similares. Separar problemas del buscador y del catálogo.
 3. Contrastar el trabajo semanal con el presupuesto y volver a la [decisión de investigación](../poc2/DECISION.md)

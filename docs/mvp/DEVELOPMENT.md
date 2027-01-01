@@ -56,8 +56,8 @@ de bases de datos, una compilación de frontend ni un servicio remoto propio.
 
 ### Fuente y procedencia
 
-- Se reutilizan `scope_queries` y los lotes de hasta 400 ID. Hay un solo cliente secuencial y un intervalo
-  mínimo de un segundo. La caché normal dura siete días. Se hacen por separado las consultas de nombres
+- Se reutilizan `scope_queries` y los lotes del adaptador: hasta 400 ID, o 3.000 en la consulta de fechas.
+  Hay un solo cliente secuencial y un intervalo mínimo de un segundo. La caché normal dura siete días. Se hacen por separado las consultas de nombres
   y alias en español. El contacto es la URL del repositorio. Una petición de pausa al servicio SPARQL
   interrumpe la actualización y evita volver a consultar fragmentos del lote.
 - Se usa el [servicio nuevo de Wikidata](https://www.wikidata.org/wiki/Wikidata:SPARQL_query_service/WDQS_backend_update)
@@ -80,6 +80,8 @@ de bases de datos, una compilación de frontend ni un servicio remoto propio.
   vinculado al mismo progenitor. Se comprueban colisiones incluso con aspirantes ocultos. El orden no se
   deriva del título, el año ni el número de episodios. P155 y P156 expresan continuidad y P8345 franquicia.
   Las fuentes de contraste y Annict permanecen fuera de la aplicación.
+- `season_number` y `franchise_title` se registran en `anime_project/__init__.py`. No los muevas a
+  `anime_poc/models.py`: ese archivo está congelado por la auditoría de la [PoC 2.1](../poc2_1/RESULTS.md).
 
 ### Actualización y recuperación
 

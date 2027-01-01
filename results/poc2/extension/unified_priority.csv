@@ -1,0 +1,15 @@
+field,source,metric,ok,total,value,ci95_low,ci95_high
+end_date,madb,agrees_with_the_list,2215,2434,0.91,0.898,0.9208
+end_date,wikidata,agrees_with_the_list,3215,3361,0.9566,0.9491,0.9629
+episode_count,annict,agrees_with_the_list,3628,4169,0.8702,0.8597,0.8801
+episode_count,madb,agrees_with_the_list,932,1293,0.7208,0.6957,0.7446
+episode_count,wikidata,agrees_with_the_list,3005,3191,0.9417,0.933,0.9493
+format,annict,agrees_with_the_list,4423,4487,0.9857,0.9818,0.9888
+format,madb,agrees_with_the_list,2709,2711,0.9993,0.9973,0.9998
+format,wikidata,agrees_with_the_list,3870,3984,0.9714,0.9657,0.9761
+start_date,annict,agrees_with_the_list,2318,2360,0.9822,0.976,0.9868
+start_date,madb,agrees_with_the_list,2646,2698,0.9807,0.9748,0.9853
+start_date,wikidata,agrees_with_the_list,3658,3758,0.9734,0.9677,0.9781
+title_ja,annict,agrees_with_the_list,4198,4487,0.9356,0.928,0.9424
+title_ja,madb,agrees_with_the_list,2127,2711,0.7846,0.7687,0.7996
+title_ja,wikidata,agrees_with_the_list,3376,3959,0.8527,0.8414,0.8634

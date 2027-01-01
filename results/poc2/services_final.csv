@@ -1,0 +1,5 @@
+comparison,records_a,records_b,only_in_a,only_in_b,changed,values_equal,attributes_changed,damaged_in_a,damaged_in_b
+old_service_vs_entity_api,9401,9401,0,0,12,0.999908,title_alt:1|title_intl:1|title_ja:10,0,0
+new_service_repaired_vs_entity_api,9401,9401,0,0,101,0.999418,genre:93|studio:1|title_alt:1|title_intl:1|title_ja:5,0,0
+new_service_repaired_vs_old_service,9401,9401,0,0,99,0.999445,genre:93|studio:1|title_ja:5,0,0
+published_baseline_vs_new_service,9401,9401,0,0,99,0.999445,genre:93|studio:1|title_ja:5,0,0

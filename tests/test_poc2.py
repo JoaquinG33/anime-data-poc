@@ -5,7 +5,8 @@ import pytest
 
 from anime_poc.http_client import FetchError, HttpClient
 from anime_poc.models import SEASON, WORK, Attribute, SourceRecord
-from anime_poc.poc2 import costs, run, structure, wikidata_entities
+from anime_poc.poc2 import costs, run, structure
+from anime_poc.providers import wikidata_entities
 from anime_poc.poc2.references import IdMap, Listing, parse_listings
 from anime_poc.poc2.season_coverage import OWN, SERIES, UNKNOWN, base_title, coverage_summary, season_table
 from anime_poc.poc2.sync import values_of

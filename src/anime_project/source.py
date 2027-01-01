@@ -13,12 +13,12 @@ from pathlib import Path
 from anime_poc.config import CONTACT_URL
 from anime_poc.http_client import FetchError, HttpClient
 from anime_poc.models import SEASON, Attribute, SourceRecord
-from anime_poc.poc2 import wikidata_entities
 from anime_poc.poc2.sync import UnsafeUpdate
 from anime_poc.providers import wikidata as wd
+from anime_poc.providers import wikidata_entities
 from anime_poc.providers.base import utc_now
 
-PROVIDER = wd.WikidataProvider(wd.ENDPOINT_V2)
+PROVIDER = wd.WikidataProvider("v2")
 CONTACT = "https://github.com/JoaquinG33/anime-data-poc"
 QID = re.compile(r"Q[1-9][0-9]*")
 Records = dict[str, SourceRecord]
@@ -73,9 +73,10 @@ class ProjectProvider(wd.WikidataProvider):
     def _query(self, http: HttpClient, query: str, **kwargs) -> list[dict]:
         return super()._query(http, query, valid=_sparql_ok, **kwargs)
 
-    def parse_item(self, qid: str, data: dict, now: str) -> SourceRecord | None:
+    def parse_item(self, qid: str, data: dict, now: str, *version: str) -> SourceRecord | None:
         # Handle counts directly so even invalid or fractional values are never rounded.
-        record = super().parse_item(qid, {k: v for k, v in data.items() if not k.startswith("count:")}, now)
+        rest = {k: v for k, v in data.items() if not k.startswith("count:")}
+        record = super().parse_item(qid, rest, now, *version)
         if record is None:
             return None
         # The baseline keeps the largest count. For tracking, preserve conflicting claims
@@ -182,7 +183,8 @@ def enrich(records: Records, query: Callable) -> None:
 def collect(root: Path, log: Callable[[str], None] = print) -> Records:
     if CONTACT_URL != CONTACT:
         raise ValueError("Quita ANIME_POC_CONTACT para usar el contacto del repositorio.")
-    provider = ProjectProvider(wd.ENDPOINT_V2)
+    # raw: repair_text below does the repair, because the one in the adapter would lose conflicting counts.
+    provider = ProjectProvider("v2", raw=True)
     with HttpClient(root / "cache" / provider.name, min_interval=provider.min_interval) as http:
         log("Leyendo el catálogo de Wikidata por lotes. La caché permite reanudar la descarga.")
         records = {r.source_id: r for r in provider.fetch(http, root)}

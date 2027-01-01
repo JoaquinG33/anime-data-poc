@@ -1,0 +1,7 @@
+volumes,scenario,hours_week_new_works,hours_week_ambiguous_structure,hours_week_changed_values,hours_week_image_permissions,hours_week_technical,hours_week_total,hours_week_without_images,backlog_hours_once,labour_euros_year,infrastructure_euros_year,total_euros_year
+before,favourable,0.43,0.04,0.41,0.36,1,2.2,1.9,53,1744,180,1924
+before,central,1.05,0.12,2.03,2.1,2,7.3,5.2,133,9486,480,9966
+before,adverse,3.56,0.32,8.11,11.39,5,28.4,17.0,267,59027,1800,60827
+after,favourable,0.44,0.02,0.1,0.36,1,1.9,1.6,51,1494,180,1674
+after,central,1.02,0.05,0.5,2.04,2,5.6,3.6,127,7295,480,7775
+after,adverse,3.3,0.12,2.0,10.55,5,21.0,10.4,253,43630,1800,45430

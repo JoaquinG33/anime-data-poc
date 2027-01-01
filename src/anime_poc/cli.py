@@ -12,10 +12,14 @@ from pathlib import Path
 from . import evaluation as ev
 from .catalog import Records, build_catalog, link_all
 from .config import RESULTS_DIR, VALIDATION_DIR, data_dir
+from .guard import UnsafeUpdate, inspect
 from .http_client import HttpClient
 from .models import WORK
 from .providers import BASELINE, PROVIDERS
+from .providers.base import utc_now
+from .providers.annict import AnnictProvider, Paused
 from .providers.tvmaze import TvmazeProvider
+from .providers.wikidata import DEFAULT_SERVICE, VERSIONS, WikidataProvider
 from .sampling import SEED, candidate_table, curated, draw
 from .store import SourceStore
 
@@ -43,14 +47,42 @@ def load(exclude: set[str] = frozenset()) -> Records:
             if name not in exclude and SourceStore(root, name).exists()}
 
 
-def ingest(name: str, tvmaze_details: set[str] | None = None) -> dict:
-    provider = TvmazeProvider(tvmaze_details) if name == "tvmaze" else PROVIDERS[name]
+def ingest(name: str, tvmaze_details: set[str] | None = None, service: str = DEFAULT_SERVICE,
+           pages: int | None = None, accept_changes: bool = False) -> dict:
+    provider = (TvmazeProvider(tvmaze_details) if name == "tvmaze" else
+                WikidataProvider(service) if name == "wikidata" else
+                AnnictProvider(pages) if name == "annict" else PROVIDERS[name])
     root, started = data_dir(), time.perf_counter()
     with HttpClient(root / "cache" / name, min_interval=provider.min_interval) as http:
-        count = SourceStore(root / "sources", name).replace_all(
-            provider.fetch(http, root / "downloads" / name))
-        return {"provider": name, "records": count, "network_requests": http.network_requests,
+        store = SourceStore(root / "sources", name)
+        try:
+            records = list(provider.fetch(http, root / "downloads" / name))
+        except Paused as pause:
+            return {"provider": name, "paused": str(pause), "network_requests": http.network_requests}
+        try:
+            stored = save(store, records, accept_changes)
+        except UnsafeUpdate as refused:
+            return {"provider": name, "refused": str(refused), "stored_data": "unchanged",
+                    "next_step": "look at the source; repeat with --accept-changes if the difference is right"}
+        return {"provider": name, **stored, "network_requests": http.network_requests,
                 "seconds": round(time.perf_counter() - started, 1)}
+
+
+def save(store: SourceStore, records: list, accept_changes: bool = False) -> dict:
+    """First load in one go; later ones as a checked difference, with the previous copy archived."""
+    from .poc2 import sync
+
+    old = store.load() if store.exists() else {}
+    if not old:
+        report = inspect({}, {r.source_id: r for r in records})
+        if report.refused and not accept_changes:
+            raise UnsafeUpdate("; ".join(report.refused))
+        return {"records": store.replace_all(r for r in records if r.source_id not in report.quarantine),
+                "quarantined": len(report.quarantine)}
+    store.archive()
+    delta = sync.update(store, records, utc_now(), allow_loss=accept_changes)
+    return {"records": delta.stored + len(delta.added) - len(delta.removed), "added": len(delta.added),
+            "removed": len(delta.removed), "changed": len(delta.changed), "quarantined": len(delta.quarantine)}
 
 
 def random_details(records: Records) -> set[str]:
@@ -65,12 +97,26 @@ def cmd_ingest(args) -> None:
         if name == "tvmaze" and args.details:
             records = load()
             details = random_details(records) | sample_related_shows()
-        print(json.dumps(ingest(name, details)))
+        print(json.dumps(ingest(name, details, args.service, args.pages, args.accept_changes)))
 
 
 def sample_related_shows() -> set[str]:
     path = data_dir() / "work" / "tvmaze_details.json"
     return set(json.loads(path.read_text())) if path.exists() else set()
+
+
+def cmd_restore(args) -> None:
+    """Without a file, list the archived copies of the provider."""
+    store = SourceStore(data_dir() / "sources", args.provider)
+    copies = sorted((store.path.parent / "archive").glob(f"{args.provider}-*.sqlite"), key=lambda p: p.stat().st_mtime)
+    if not args.copy:
+        print("\n".join(p.name for p in copies) or "no archived copies")
+        return
+    chosen = next((p for p in copies if p.name == args.copy), None)
+    if chosen is None:
+        raise SystemExit(f"unknown copy {args.copy!r}: run it without a file to see the list")
+    undo = store.restore(chosen)
+    print(json.dumps({"provider": args.provider, "restored": chosen.name, "undo_with": undo and undo.name}))
 
 
 def cmd_sample(args) -> None:
@@ -137,13 +183,38 @@ def cmd_poc2(args) -> None:
     if args.action == "evaluate":
         run.evaluate(load(set(PROVIDERS) - {"wikidata", "madb"}), load(set(PROVIDERS) - set(BASELINE)))
         return
-    if args.action == "packet":
-        print(run.review_packet(load(set(PROVIDERS) - {"wikidata", "madb"})))
+    if args.action == "extension":
+        from .poc2 import extension
+
+        print(json.dumps(extension.execute(load({"tvmaze"}), args.step), indent=1))
         return
+    if args.action == "audit-packet":
+        print(json.dumps(run.audit_packet(), indent=1))
+        return
+    if args.action in ("packet", "review", "annict", "audit", "audit-closing"):
+        records = load(set(PROVIDERS) - {"wikidata", "madb"})
+        if args.action == "annict":
+            result = run.annict_report(records, load(set(PROVIDERS) - {"annict"}))
+        elif args.action == "audit":
+            result = run.ai_audit(records)
+        elif args.action == "audit-closing":
+            result = run.ai_audit_closing(records)
+        else:
+            result = run.review_packet(records) if args.action == "packet" else run.human_review(records)
+        print(result if isinstance(result, Path) else json.dumps(result, indent=1))
+        return
+    if args.step and args.step not in run.STEPS:
+        raise SystemExit(f"unknown step {args.step!r}: choose one of {', '.join(run.STEPS)}")
     for step in [args.step] if args.step else run.STEPS:
         started = time.perf_counter()
         run.STEPS[step]()
         print(json.dumps({"step": step, "seconds": round(time.perf_counter() - started, 1)}), flush=True)
+
+
+def cmd_poc21(args) -> None:
+    from .poc21 import run
+
+    print(json.dumps(run.ACTIONS[args.action](*([args.auditor] if args.auditor else [])), indent=1, ensure_ascii=False))
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -152,16 +223,30 @@ def main(argv: list[str] | None = None) -> None:
     p = sub.add_parser("ingest", help="download one provider, or all of them")
     p.add_argument("provider", nargs="?", choices=list(PROVIDERS))
     p.add_argument("--details", action="store_true", help="add TVmaze detail calls for the sampled shows")
+    p.add_argument("--pages", type=int, help="Annict only: stop after this many requests; repeat to continue")
+    p.add_argument("--service", choices=list(VERSIONS), default=DEFAULT_SERVICE,
+                   help="Wikidata only: v2 (default), v1 (old service, until 2027-06-30) or api (without SPARQL)")
+    p.add_argument("--accept-changes", action="store_true",
+                   help="apply a difference that was refused for its size, once somebody has looked at it")
     p.set_defaults(func=cmd_ingest)
+    p = sub.add_parser("restore", help="go back to an archived copy of one source")
+    p.add_argument("provider", choices=list(PROVIDERS))
+    p.add_argument("copy", nargs="?", help="name of the copy; all of them are listed when omitted")
+    p.set_defaults(func=cmd_restore)
     sub.add_parser("sample", help="draw the validation sample").set_defaults(func=cmd_sample)
     p = sub.add_parser("build", help="build the derived catalogue")
     p.add_argument("--exclude", action="append", default=[], choices=list(PROVIDERS))
     p.set_defaults(func=cmd_build)
     sub.add_parser("evaluate", help="run every experiment").set_defaults(func=cmd_evaluate)
     p = sub.add_parser("poc2", help="second PoC: collect its inputs or regenerate results/poc2")
-    p.add_argument("action", choices=["collect", "evaluate", "packet"])
-    p.add_argument("step", nargs="?", choices=["lists", "wikidata", "history", "fallback", "madb"])
+    p.add_argument("action", choices=["collect", "evaluate", "packet", "review", "annict", "extension", "audit-packet", "audit",
+                                      "audit-closing"])
+    p.add_argument("step", nargs="?", help="one step of collect or of extension; all of them when omitted")
     p.set_defaults(func=cmd_poc2)
+    p = sub.add_parser("poc21", help="PoC 2.1: identity of seasons. Regenerate results/poc2_1 or run the blind audit")
+    p.add_argument("action", choices=["enrich", "evaluate", "freeze", "packet", "check", "arbiter", "score"])
+    p.add_argument("auditor", nargs="?", choices=["claude", "gpt", "gemini"], help="check only: whose answers")
+    p.set_defaults(func=cmd_poc21)
     args = parser.parse_args(argv)
     args.func(args)
 

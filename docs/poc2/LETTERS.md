@@ -1,78 +1,102 @@
-# Borradores de cartas
+# Cartas a proveedores
 
-**Ninguna se ha enviado.** Completa lo que va entre corchetes y revísalas antes. Las japonesas conviene que las lea una persona nativa.
+**Ninguna se ha enviado.** Las tres primeras son versiones finales: solo falta completar lo que va entre corchetes. La japonesa conviene
+que la lea una persona nativa. Canales comprobados el 30-12-2026.
 
-| | Destinatario | Para qué | Prioridad |
-|---|---|---|---|
-| 1 | TMDB | Precio y garantías sobre imágenes | Alta |
-| 2 | TVmaze | Aclarar qué cubre el permiso de imágenes | Alta |
-| 3 | Annict | Confirmar el uso previsto | Alta |
-| 4 | Titulares de derechos (plantilla) | Permiso para el póster | Alta |
-| 5 | しょぼいカレンダー | Uso comercial como reserva | Media |
-| 6 | MADB | Alcance de sus condiciones | Media |
-| 7 | アニメ大全 | Posible acuerdo | Baja |
+| | Destinatario | Canal oficial | Para qué | Estado |
+|---|---|---|---|---|
+| 1 | TMDB | [Formulario comercial](https://www.themoviedb.org/api-for-business), o el correo de ventas de sus [preguntas frecuentes](https://developer.themoviedb.org/docs/faq) | Precio y garantías sobre imágenes | **Final** |
+| 2 | TVmaze | Correo de su [página de planes](https://www.tvmaze.com/api/plans) | Qué licencia cubre las imágenes | **Final** |
+| 3 | Annict | Correo del [artículo 17](https://annict.com/terms/api) de las condiciones de la API | Tres usos que las condiciones no aclaran | **Final** |
+| 4 | Titulares de derechos (plantilla) | Cada empresa | Permiso para el póster | Borrador |
+| 5 | しょぼいカレンダー | Por identificar | Uso comercial como reserva | Borrador |
+| 6 | MADB | Por identificar | Alcance de sus condiciones | Borrador |
+| 7 | アニメ大全 | Por identificar | Posible acuerdo | Borrador |
 
 No hay carta para TheTVDB: sus condiciones excluyen las imágenes.
 
+**Antes de enviar:** decidir quién firma (persona o empresa), el país y el correo de respuesta. TMDB pide expresamente el país.
+
+**Qué ha cambiado.** Se han quitado las preguntas que las propias condiciones ya responden:
+- **Annict:** el uso comercial y guardar los datos están permitidos sin permiso (art. 3 y 7).
+- **TMDB:** sin contrato no hay uso comercial, la copia dura seis meses como máximo y no garantiza derechos de terceros. Se pregunta si el
+  contrato cambia esos puntos.
+- **TVmaze:** tiene planes de pago sin «compartir igual», desde 250 USD al mes. Se pregunta si incluyen las imágenes.
+
 ## 1. TMDB
 
-> **Subject: Commercial license enquiry – anime catalogue, images and metadata**
+> **Subject: Commercial API licence – anime catalogue app ([country])**
 >
 > Hello,
 >
-> We are preparing a commercial anime catalogue app, based in [country]. We would like to license TMDB data and images. We do not plan to
-> offer a public API or resell data.
+> We are based in [country] and are preparing a commercial app where people browse and track anime. We would like to license TMDB data and
+> images. We expect about [number] monthly users in the first year. We will not offer a public API or resell data.
 >
-> Could you please tell us:
+> We have read your API Terms of Use. Could you tell us how a commercial agreement would change them on these points?
 >
-> 1. The price and contract terms for [number] monthly users, and whether they change with revenue.
-> 2. Whether the license covers displaying posters and backdrops in a paid or ad-supported app, and in which countries.
-> 3. What rights TMDB holds or passes on for those images, and who is responsible if a rights holder complains.
-> 4. How long we may store images and metadata, and what we must delete if the contract ends.
-> 5. How you notify customers when an image is taken down.
+> 1. **Price:** the fee for our size, and what makes it change.
+> 2. **Images:** does the licence cover showing posters and backdrops in a paid or ad-supported app, in every country?
+> 3. **Third-party rights:** the public terms exclude any warranty of non-infringement. Does the commercial agreement include one, or an
+>    indemnity, for images? If not, who answers a claim from a rights holder?
+> 4. **Storage:** does the six-month cache limit still apply, and what must we delete when the agreement ends?
+> 5. **Takedowns:** how do you tell customers that an image has been removed?
+> 6. **Recommendations:** the terms exclude machine learning. Would suggesting titles by shared genre or studio, without training a model,
+>    be allowed?
+>
+> A sample agreement would help us a great deal.
 >
 > Thank you,
-> [name, company]
+> [name, role, company, website]
+
+*Pregunta precio, alcance de las imágenes, quién responde ante una reclamación, plazos de copia, retiradas y recomendaciones.*
 
 ## 2. TVmaze
 
-> **Subject: Commercial use of show images**
+> **Subject: Startup or Small Business API plan – licence for images**
 >
 > Hello,
 >
-> We are preparing a commercial anime catalogue app. In your forum (thread 6552) you explained that data can be used commercially with
-> credit, and that it is best to link directly to your image URLs. We would like to make sure we understand:
+> We are preparing a commercial anime catalogue app, based in [country], and are considering one of your paid API plans. Our main interest is
+> show posters. Before choosing, we would like to understand what the licence covers:
 >
-> 1. Do we have your permission to display show posters in a commercial app, by linking to your URLs?
-> 2. Does that cover images of Japanese anime? Were they supplied by networks and studios, or uploaded by users?
-> 3. Does CC BY-SA apply to the images, or only to the data?
-> 4. If we use TVmaze only for images, next to data from other sources, does ShareAlike affect our own database?
-> 5. Would a paid plan change any of these answers?
+> 1. Do the CC BY licence (Startup) and the TVmaze License (Small Business) apply to **images**, or only to data?
+> 2. Your copyright policy accepts images made for distribution, such as press photos. Do you record the source of each image, and can
+>    customers see it? This matters to us for Japanese anime.
+> 3. In your forum (thread 6552) you advise linking to your image URLs, so that you handle takedowns. Is that also the arrangement for paid
+>    plans? If a rights holder complains to us, what would you do?
+> 4. May we keep a copy of the images on our servers under a paid plan?
+> 5. With a paid plan, is our own database, which combines several sources, free of any ShareAlike obligation?
+> 6. Could you send us the text of the TVmaze License?
 >
 > Thank you,
-> [name, company]
+> [name, role, company, website]
+
+*Pregunta si los planes de pago cubren las imágenes, de dónde proceden, quién gestiona las retiradas y si desaparece «compartir igual».*
 
 ## 3. Annict
 
-> **件名：Annict APIの商用利用に関するご確認**
+> **件名：Annict APIの商用利用に関する確認のお願い**
 >
 > Annict ご担当者様
 >
-> 突然のご連絡失礼いたします。[会社名]の[氏名]と申します。
-> 現在、アニメ作品を検索・記録できる商用アプリを検討しており、Annict APIの利用を希望しております。
-> 利用規約を拝読しましたが、念のため以下の点を確認させていただけますでしょうか。
+> 突然のご連絡失礼いたします。[会社名・氏名]と申します。
+> アニメ作品を検索・記録できる商用アプリを検討しており、作品情報の取得にAnnict APIを利用したいと考えております。
+> API利用規約を拝読し、商用利用（第3条）と作品情報の保存（第7条）が認められていることを確認いたしました。
+> そのうえで、判断に迷う点が3つあり、ご確認をお願いできますでしょうか。
 >
-> 1. 作品・シーズン・エピソードの情報を自社データベースに保存し、他の情報源と組み合わせてアプリ内に表示することは可能でしょうか。
-> 2. 一般公開のAPIやデータ販売は行いません。利用者が自分の記録を書き出す機能に、作品名を含めても問題ないでしょうか。
-> 3. 作品情報を使ったおすすめ機能は、規約の「AI・機械学習」に該当しますか。該当する場合、許諾の手続きを教えてください。
-> 4. 今後予定されている新しいAPIの時期と、現行APIの提供期間について、お分かりの範囲で教えてください。
+> 1. 第6条について：利用者が自分の視聴記録をファイルに書き出す機能に、作品名と放送時期を含めることは問題ないでしょうか。書き出せるのは本人が記録した作品だけです。
+> 2. 第9条について：ジャンルやシリーズの一致など、決まった規則でおすすめ作品を表示する機能は「AI・機械学習での利用」に当たりますか。モデルの学習は行いません。
+> 3. 事前調査として、欠損率などの集計結果を公開のGitHubリポジトリに掲載する予定です。作品名などのデータは含みません。問題があればお知らせください。
 >
-> クレジット表記やサポーターとしての支援も検討しております。
+> また、差し支えなければ、REST API V2の公開時期の目安と、現行のGraphQL APIを今後も利用できる見込みについてお聞かせください。
+>
+> データの再配布や公開APIの提供は行いません。取得は1件ずつ間隔を空けて行い、出典としてAnnictを表示することも検討しております。
 > お忙しいところ恐れ入りますが、よろしくお願いいたします。
 >
-> [会社名・氏名・連絡先]
+> [会社名・氏名・ウェブサイト・連絡先]
 
-*Preguntas: mezclar los datos con otros; exportaciones del usuario; si un recomendador cuenta como IA; calendario de la nueva API.*
+*Dice que hemos leído las condiciones y pregunta por tres dudas: exportar el historial propio con títulos, recomendaciones por reglas fijas
+y publicar estadísticas. Añade el calendario de la nueva API.*
 
 ## 4. Titulares de derechos (plantilla)
 

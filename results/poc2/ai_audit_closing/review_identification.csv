@@ -1,0 +1,11 @@
+reviewer,metric,ok,judged,unsure,value,ci95_low,ci95_high,if_unsure_wrong,if_unsure_right
+original,season_claims_correct,40,40,0,1.0,0.9124,1.0,1.0,1.0
+original,work_claims_correct,33,38,2,0.8684,0.7267,0.9425,0.825,0.875
+auditor,season_claims_correct,40,40,0,1.0,0.9124,1.0,1.0,1.0
+auditor,work_claims_correct,34,40,0,0.85,0.7093,0.9294,0.85,0.85
+resolved,season_claims_correct,40,40,0,1.0,0.9124,1.0,1.0,1.0
+resolved,work_claims_correct,31,36,4,0.8611,0.7134,0.9392,0.775,0.875
+resolved_open_as_original,season_claims_correct,40,40,0,1.0,0.9124,1.0,1.0,1.0
+resolved_open_as_original,work_claims_correct,34,39,1,0.8718,0.7329,0.944,0.85,0.875
+resolved_open_as_auditor,season_claims_correct,40,40,0,1.0,0.9124,1.0,1.0,1.0
+resolved_open_as_auditor,work_claims_correct,34,40,0,0.85,0.7093,0.9294,0.85,0.85

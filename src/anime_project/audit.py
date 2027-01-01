@@ -7,8 +7,8 @@ from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 
+from anime_poc.guard import MAX_LOSS, UnsafeUpdate
 from anime_poc.normalize import title_key
-from anime_poc.poc2.sync import MAX_LOSS, UnsafeUpdate
 
 from .projection import SCHEMA_VERSION
 from .source import PROVIDER

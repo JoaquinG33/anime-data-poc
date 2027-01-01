@@ -1,0 +1,14 @@
+Frozen on 2026-12-30, before any audit. Text files are hashed with LF line endings.
+
+6fed763b0b3198f04fba8930e466486be199039e0d1f720da5465d9a20e16e04  docs/poc2/AUDIT_CRITERIA.md
+82b57547ccb0dc69b37c8159e3fb8ea6ba1c171f35f4d7873ec3ce575b9bcfa7  docs/poc2/AUDIT_INSTRUCTIONS.md
+8f0c0943b149f4455d2a1cbbbb29abbe6826befea9cc4dfd6887045de731b7a4  docs/poc2/REVIEW_GUIDE.md
+174c08c6a3a5ff22176e6749a288e2ec8865e7cfbfc05764ae622bd735216da2  src/anime_poc/poc2/blind_audit.py
+29b33c6b73d5847901d16bf5a23e373e646f21b27e99371049519f2cf64e7489  src/anime_poc/poc2/review.py
+c8ac56bb3f942d2614a380c8b241a3918f9262fa7888acd1584af69462cfedf6  data/validation/poc2/season_labels_v2.csv
+
+Outside the repository (third-party data):
+5e64f948e02845fd3466ffa76e302e0f65ddaade2a97c1398a0b54c2df764aad  ai_audit/deliver/season-review.zip
+5cf4f776e73a52d46f0f70c19ff71c6ad96cca9aa47ccf66474825d3561d257f  ai_audit/deliver/PROMPT.txt
+7bebcfd648e4cc59b12ea342e1bd951e06a1fdddc7f0274a55544e7e48ec2188  ai_audit/private/original_sheet.csv
+c8ac56bb3f942d2614a380c8b241a3918f9262fa7888acd1584af69462cfedf6  ai_audit/private/original_answers.csv

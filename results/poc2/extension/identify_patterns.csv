@@ -1,0 +1,10 @@
+pattern,second_rule,wrong_works_of_first_rule
+announced_side_work,abstains,1
+film_or_ova_for_a_tv_season,abstains,5
+film_or_ova_for_a_tv_season,asserts_another_work:work,1
+free_subtitle_read_as_a_sequel,abstains,6
+free_subtitle_read_as_a_sequel,asserts_another_work:work,2
+free_subtitle_read_as_a_sequel,asserts_another_work:wrong,1
+free_subtitle_read_as_a_sequel,asserts_the_same_wrong_work,2
+only_the_brand_in_common,abstains,5
+remake_or_new_version,abstains,1

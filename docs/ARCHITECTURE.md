@@ -24,7 +24,8 @@
 | `licensing.py` | Licencias y textos de atribución |
 | `normalize.py` | Títulos, kana, marcadores de temporada y fechas |
 | `providers/` | Un adaptador por fuente, sin referencias entre ellos |
-| `store.py` | Una base SQLite por proveedor |
+| `store.py` | Una base SQLite por proveedor, con archivo y restauración |
+| `guard.py` | Decide si una copia nueva es segura |
 | `matching.py` | Candidatos, reglas y estados `auto` o `review` |
 | `catalog.py` | Agrupación, selección de valores, conflictos y perfiles |
 | `sampling.py`, `evaluation.py`, `report.py`, `reference_frame.py` | Validación |
@@ -74,6 +75,28 @@ mitad.
 
 ### D10. Sin red dentro de una transacción
 Los registros se reúnen antes de abrir la transacción. Si la descarga falla, se conservan los datos anteriores.
+
+### D11. Tres vías para leer Wikidata
+Por defecto se usa el servicio nuevo, que repara el texto dañado; si falla del todo, entra la API de entidades. El servicio antiguo queda
+como opción para repetir la PoC 1. Las tres pasan por el mismo analizador y cada registro guarda su vía. Antes de cada ingesta se archiva
+la base anterior. Mediciones en [RESULTS.md](poc2/RESULTS.md#wikidata-transición-completada).
+
+### D12. Las fuentes se comprueban antes de guardar
+`guard.py` compara cada copia nueva con la guardada. Los fallos que se ven, como perder fichas, son los menos peligrosos: un campo renombrado, texto
+dañado o los ID movidos una posición conservan el recuento y estropean el contenido. Los pocos sospechosos se apartan; si son muchos, no se aplica nada.
+
+### D13. Catálogo unificado experimental, con memoria
+`poc2/unify.py` une MADB, Wikidata y Annict **por temporada**, y las fichas de obra completa pasan a ser series, nunca temporadas. Amplía D2 y D3:
+- **Desde cero, siempre sale lo mismo.** Con el registro de ID anterior, además, ningún ID cambia.
+- **Los ID antiguos llevan a algún sitio:** a la ficha que los absorbió o a una baja explicada. Resuelve el límite de D3.
+- **Una corrección en origen no separa lo ya unido:** conserva la unión y pide revisión.
+- Orden para dar un ID nuevo: Wikidata, MADB, Annict. Las fuentes abiertas primero, para que el ID sobreviva a las demás.
+- Se escribe en un único SQLite, fuera del repositorio, con proveedor, campo y licencia en cada valor.
+
+Mediciones en [EXTENSION.md](poc2/EXTENSION.md).
+
+**Regla propuesta (PoC 2.1), aún sin aprobar:** `poc21/` decide a qué registro de Wikidata corresponde cada temporada de Annict. Exige dos grupos independientes de evidencia y duda en lo demás.
+No alimenta el catálogo. Ver [RESULTS.md](poc2_1/RESULTS.md).
 
 ## Añadir otro proveedor
 

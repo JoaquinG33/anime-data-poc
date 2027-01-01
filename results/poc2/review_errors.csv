@@ -1,0 +1,10 @@
+reviewer,class,result,rows
+ai_agent,A_season,correct,40
+ai_agent,B_series_only,ambiguous,2
+ai_agent,B_series_only,correct,31
+ai_agent,B_series_only,season_record_not_found,2
+ai_agent,B_series_only,wrong_work,5
+ai_agent,C_unknown,ambiguous,2
+ai_agent,C_unknown,correct,20
+ai_agent,C_unknown,season_record_not_found,12
+ai_agent,C_unknown,work_not_found,6

@@ -4,10 +4,11 @@ Alfa local para buscar anime, distinguir temporadas y retomar el visionado. Se a
 concepto sobre la viabilidad de un catálogo comercial. La aplicación usa únicamente datos estructurados de
 Wikidata. Las dos investigaciones conservan sus datos, criterios y conclusiones por separado.
 
-**Estado al 01-01-2027.** La copia verificada tiene 8.871 fichas, incluidas 1.303 temporadas asociadas
+**Estado al 01-01-2027.** La copia verificada tiene 8.872 fichas, incluidas 1.303 temporadas asociadas
 a 449 series. Otras series solo permiten registrar la obra completa. El catálogo es parcial y la lista
-es privada para esta instalación. Siguen pendientes la medición real de Annict, la revisión ciega por
-una persona experta y las condiciones de lanzamiento de la [PoC 2](docs/poc2/DECISION.md).
+es privada para esta instalación. Annict ya se ha medido con [datos reales](docs/poc2/EXTENSION.md). Siguen
+pendientes la auditoría ciega de la [PoC 2.1](docs/poc2_1/RESULTS.md), la revisión por una persona experta y
+las condiciones de lanzamiento de la [PoC 2](docs/poc2/DECISION.md).
 
 ## Empezar en Windows
 
@@ -34,9 +35,19 @@ Abre [Anime Project en este equipo](http://127.0.0.1:8765/) y deja la consola ab
 | [Alcance](PRODUCT.md) y [criterios](docs/mvp/ACCEPTANCE.md) | Entender qué se quería probar |
 | [Seguimiento](docs/mvp/STATUS.md) y [verificación](docs/mvp/VALIDATION.md) | Consultar resultados, limitaciones y siguientes decisiones |
 | [Desarrollo](docs/mvp/DEVELOPMENT.md) y [diseño](DESIGN.md) | Modificar la aplicación y repetir las pruebas |
-| [Comprobaciones pendientes](docs/mvp/RESEARCH.md) | Preparar la revisión experta y medir Annict cuando haya acceso |
+| [Comprobaciones pendientes](docs/mvp/RESEARCH.md) | Revisión experta pendiente y medición de Annict |
 
 ## Investigaciones de partida
+
+### PoC 2.1: identidad de las temporadas
+
+**En curso:** regla y paquetes listos, sin veredicto. Falta la auditoría ciega.
+
+| Documento | Contenido |
+|---|---|
+| [RESULTS.md](docs/poc2_1/RESULTS.md) | Estado, regresión, 55 parejas sospechosas, desviaciones y límites |
+| [CRITERIA.md](docs/poc2_1/CRITERIA.md) y [PROTOCOL.md](docs/poc2_1/PROTOCOL.md) | Criterios y método, congelados antes de programar |
+| [AUDIT_HOWTO.md](docs/poc2_1/AUDIT_HOWTO.md) | Pasos con Claude, GPT y Gemini |
 
 ### PoC 2: Annict, temporadas, imágenes y costes
 
@@ -44,13 +55,20 @@ Abre [Anime Project en este equipo](http://127.0.0.1:8765/) y deja la consola ab
 |---|---|
 | [DECISION.md](docs/poc2/DECISION.md) | Recomendación, condiciones, riesgos y coste |
 | [RESULTS.md](docs/poc2/RESULTS.md) | Resultados y desviaciones del plan |
-| [PLAN.md](docs/poc2/PLAN.md) | Plan y criterios, escritos antes de medir |
+| [EXTENSION.md](docs/poc2/EXTENSION.md) | **Ampliación:** Annict con datos reales, catálogo unificado, resistencia y doce meses de mantenimiento |
+| [PLAN.md](docs/poc2/PLAN.md) y [PLAN_EXTENSION.md](docs/poc2/PLAN_EXTENSION.md) | Planes y criterios, escritos antes de medir |
 | [SOURCES.md](docs/poc2/SOURCES.md) | Annict y otras fuentes |
 | [MODEL.md](docs/poc2/MODEL.md) | Modelo de franquicias, series y temporadas |
 | [IMAGES.md](docs/poc2/IMAGES.md) | Imágenes y derechos |
 | [OPERATIONS.md](docs/poc2/OPERATIONS.md) | Actualización, recuperación y costes |
-| [LETTERS.md](docs/poc2/LETTERS.md) | Borradores de cartas a proveedores, sin enviar |
+| [LETTERS.md](docs/poc2/LETTERS.md) | Cartas a proveedores y canales oficiales, sin enviar |
+| [AUDIT_CLOSING.md](docs/poc2/AUDIT_CLOSING.md) | **Cierre:** resultado de la auditoría ciega de IA, no aprobada, y métricas corregidas |
+| [AUDIT_CRITERIA.md](docs/poc2/AUDIT_CRITERIA.md) | Criterios de la auditoría, escritos antes |
 | [REVIEW_GUIDE.md](docs/poc2/REVIEW_GUIDE.md) | Guía para la revisión humana |
+
+### PoC 3: valoraciones (solo propuesta)
+
+[PROPOSAL.md](docs/poc3/PROPOSAL.md): sistema de notas resistente a la manipulación. Nada implementado.
 
 ### PoC 1: MADB, TVmaze y Wikidata
 
@@ -82,7 +100,7 @@ del entorno de desarrollo. Las evaluaciones regeneran archivos publicados. Hazla
 quieres conservar las mediciones de referencia. Las muestras y etiquetas manuales están congeladas.
 
 ```powershell
-python -m anime_poc.cli ingest wikidata            # unos minutos
+python -m anime_poc.cli ingest wikidata            # algo más de un minuto; --service v1 usa el servicio antiguo
 python -m anime_poc.cli ingest madb                # segundos
 python -m anime_poc.cli ingest tvmaze              # unos 4 minutos, por el límite de la API
 python -m anime_poc.cli ingest tvmaze --details    # alias y temporadas de las series seleccionadas
@@ -91,8 +109,14 @@ python -m anime_poc.cli build --exclude tvmaze     # catálogo sin TVmaze
 python -m anime_poc.cli evaluate                   # regenera results/
 
 python -m anime_poc.cli poc2 collect               # entradas de la PoC 2, unos 15 minutos
-python -m anime_poc.cli poc2 evaluate              # regenera results/poc2/
+python -m anime_poc.cli poc2 evaluate              # regenera results/poc2/, medio minuto
 python -m anime_poc.cli poc2 packet                # hoja para la persona revisora
+python -m anime_poc.cli poc2 review                # mide la hoja ya rellenada
+python -m anime_poc.cli poc2 audit-closing         # cierre con una sola auditoría de IA
+python -m anime_poc.cli poc2 annict                # mide los datos de Annict, tras su ingesta
+python -m anime_poc.cli poc21 evaluate             # regenera las tablas de results/poc2_1/, medio minuto
+python -m anime_poc.cli poc2 extension             # regenera results/poc2/extension/, unos minutos
+python -m anime_poc.cli restore annict             # copias archivadas de una fuente
 ```
 
 Las descargas quedan en caché: si se interrumpe un proceso, basta con repetirlo.
@@ -103,13 +127,14 @@ Las descargas quedan en caché: si se interrumpe un proceso, basta con repetirlo
 | `ANIME_POC_CONTACT` | URL de contacto del User-Agent | URL de este repositorio |
 | `ANNICT_TOKEN` | Token de Annict, solo para `ingest annict` | – |
 
-Salvo Annict, ninguna fuente necesita claves ni cuentas. No guardes el token en el repositorio.
+Salvo Annict, ninguna fuente necesita claves ni cuentas. No guardes el token en el repositorio: cómo obtenerlo y protegerlo, en
+[SOURCES.md](docs/poc2/SOURCES.md#probarlo).
 
 ## Estructura
 
 ```
 src/anime_project/  aplicación privada y construcción de su índice
-src/anime_poc/      adaptadores en providers/ y segunda prueba en poc2/
+src/anime_poc/      código de las PoC (adaptadores en providers/, segunda prueba en poc2/, identidad de temporadas en poc21/)
 tests/              pruebas sin red y comprobaciones de navegador en tests/mvp/
 scripts/            herramientas de investigación fuera de la aplicación
 data/validation/    muestra e identificadores etiquetados a mano

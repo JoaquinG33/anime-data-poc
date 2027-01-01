@@ -1,0 +1,10 @@
+source_down,months,works_premiered,nobody_else_has_them,share
+annict,1,19,11,0.5789
+annict,3,239,149,0.6234
+annict,6,470,301,0.6404
+madb,1,19,0,0.0
+madb,3,239,0,0.0
+madb,6,470,0,0.0
+wikidata,1,19,3,0.1579
+wikidata,3,239,16,0.0669
+wikidata,6,470,24,0.0511

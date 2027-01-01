@@ -64,7 +64,25 @@ ningún criterio ni se recalcularon las métricas publicadas.
 
 ## Datos reales de Annict
 
-**Pendiente de acceso.** Sin `ANNICT_TOKEN` ni copia autorizada no hay medición. El adaptador se usa
+**Medido el 01-01-2027** con la copia de la API del 30-12-2026 (18.106 obras), sin nuevas peticiones.
+
+| Sobre las 1.840 emisiones | Recuento | Porcentaje | ¿≥ 95 %? |
+|---|---:|---:|---|
+| Enlace directo e inequívoco | 1.803 | 97,99 % | Sí |
+| Con título, formato y fecha | 1.803 | 97,99 % | Sí |
+| Con título, formato y **día exacto** | 1.747 | 94,95 % | No, por una |
+| Con los tres campos y formato TV | 1.705 | 92,66 % | No |
+| Sin enlace | 25 | 1,36 % | – |
+| Enlace ambiguo | 12 | 0,65 % | – |
+
+Los dos mínimos del dictamen se alcanzan si basta el año como fecha. Si se exige el día, falta una emisión.
+La [ampliación de la PoC 2](../poc2/EXTENSION.md) da un 98,6 % de presencia y un 96,8 % de fichas completas con
+otro método: el segundo porcentaje se calcula sobre las temporadas presentes, no sobre las 1.840.
+Siguen sin revisarse la identidad de los enlaces y los casos ambiguos.
+
+### Método
+
+Sin `ANNICT_TOKEN` ni copia autorizada no se puede repetir la medición. El adaptador se usa
 solo por API. No se consulta la web ni se exponen datos en la aplicación. No instalar un token en el
 código ni escribirlo en una orden que pueda quedar en el historial. Con la variable proporcionada por el
 titular en un entorno privado, las órdenes son

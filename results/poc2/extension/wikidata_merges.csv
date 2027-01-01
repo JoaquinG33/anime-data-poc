@@ -1,0 +1,14 @@
+year,metric,ok,total,value,ci95_low,ci95_high
+2014,items_merged_into_one_of_ours,18,9401,0.0019,0.0012,0.003
+2015,items_merged_into_one_of_ours,228,9401,0.0243,0.0213,0.0276
+2016,items_merged_into_one_of_ours,108,9401,0.0115,0.0095,0.0139
+2017,items_merged_into_one_of_ours,86,9401,0.0091,0.0074,0.0113
+2018,items_merged_into_one_of_ours,75,9401,0.008,0.0064,0.01
+2019,items_merged_into_one_of_ours,221,9401,0.0235,0.0206,0.0268
+2020,items_merged_into_one_of_ours,144,9401,0.0153,0.013,0.018
+2021,items_merged_into_one_of_ours,102,9401,0.0108,0.0089,0.0132
+2022,items_merged_into_one_of_ours,96,9401,0.0102,0.0084,0.0125
+2023,items_merged_into_one_of_ours,139,9401,0.0148,0.0125,0.0174
+2024,items_merged_into_one_of_ours,145,9401,0.0154,0.0131,0.0181
+2025,items_merged_into_one_of_ours,109,9401,0.0116,0.0096,0.014
+2026,items_merged_into_one_of_ours,140,9401,0.0149,0.0126,0.0175

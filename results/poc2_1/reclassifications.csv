@@ -1,0 +1,8 @@
+old,new,reason,seasons
+?,none,resolved after the audit: original_doubt_settled,1
+?,same,resolved after the audit: original_doubt_settled,2
+none,?,resolved after the audit: rule_gap,3
+none,same,resolved after the audit: record_missed_by_both,1
+none,same,resolved after the audit: record_missed_by_original,6
+none,same,resolved after the audit: rule_applied,1
+same,same,the season has a record of its own,1

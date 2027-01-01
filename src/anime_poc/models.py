@@ -24,8 +24,6 @@ ATTRIBUTES = frozenset(
         "end_date",
         "format",
         "season_count",
-        "season_number",  # ordinal qualified by its parent series
-        "franchise_title",  # label qualified by the franchise id
         "episode_count",
         "studio",
         "genre",

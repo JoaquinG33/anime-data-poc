@@ -1,20 +1,27 @@
-"""Wikidata adapter: list the items in scope, then read them in small SPARQL batches."""
+"""Wikidata adapter: list the items in scope, then read them in small SPARQL batches.
+
+Three roads give the same records: the current query service (``v2``, the default), the old one
+(``v1``, which closes on 2027-06-30 and is kept only to repeat the first PoCs) and the entity API
+(``api``, without SPARQL). When ``v2`` fails completely the entity API takes over.
+"""
 
 from __future__ import annotations
 
 import json
 import re
+import sys
 from collections import defaultdict
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
-from ..http_client import FetchError, HttpClient
+from ..http_client import FetchError, HttpClient, json_ok
 from ..models import FRANCHISE, SEASON, WORK, Attribute, SourceRecord
 from ..normalize import has_japanese, parse_date
 from .base import utc_now
 
-ENDPOINT = "https://query.wikidata.org/sparql"
-ENDPOINT_V2 = "https://query-next.wikidata.org/sparql"  # replaces ENDPOINT, which closes on 2027-06-30
+ENDPOINTS = {"v1": "https://query.wikidata.org/sparql", "v2": "https://query-next.wikidata.org/sparql"}
+VERSIONS = {"v1": "live-wdqs", "v2": "live-wdqs-v2", "api": "live-entity-api"}  # stored in every record
+DEFAULT_SERVICE = "v2"
 
 # class -> (level, format). Order matters: the first class an item has wins.
 CLASSES: dict[str, tuple[str, str]] = {
@@ -66,6 +73,7 @@ PRECISION = {"9": "year", "10": "month", "11": "day"}
 
 
 BATCH = 400  # items per query; keeps every query far below the 60 s service limit
+DATES_BATCH = {"v1": BATCH, "v2": 3000}  # v2 needs about 8 s for the dates of 400 or of 3000 items
 MIN_BATCH = 50
 _PREDICATES = [
     *(f"wdt:{p}" for p in (*COUNT_PROPERTIES, *ID_PROPERTIES, *RELATION_PROPERTIES, *ENTITY_PROPERTIES)),
@@ -123,14 +131,18 @@ class WikidataProvider:
     license_id = "cc0-1.0"
     min_interval = 1.0  # sequential queries; documented limit is 5 in parallel and 60 s each
 
-    def __init__(self, endpoint: str = ENDPOINT) -> None:
-        self.endpoint = endpoint
+    def __init__(self, service: str = DEFAULT_SERVICE, *, raw: bool = False) -> None:
+        """``raw`` keeps the answer of the service as it comes: no repair of text and no fallback."""
+        if service not in VERSIONS:
+            raise ValueError(f"unknown Wikidata service {service!r}")
+        self.service, self.raw = service, raw
 
     def _attr(self, name: str, value: str, field: str, **kw) -> Attribute:
         return Attribute(name, value, source_field=field, license_id=self.license_id, **kw)
 
     def _query(self, http: HttpClient, query: str, **kw) -> list[dict]:
-        body = http.fetch(self.endpoint, form={"query": query}, accept="application/sparql-results+json", **kw)
+        body = http.fetch(ENDPOINTS[self.service], form={"query": query}, accept="application/sparql-results+json",
+                          **{"valid": json_ok, **kw})
         return json.loads(body)["results"]["bindings"]
 
     def _query_items(self, http: HttpClient, build: Callable[[list[str]], str], ids: list[str]) -> list[dict]:
@@ -144,6 +156,24 @@ class WikidataProvider:
             return self._query_items(http, build, ids[:middle]) + self._query_items(http, build, ids[middle:])
 
     def fetch(self, http: HttpClient, work_dir: Path) -> Iterator[SourceRecord]:
+        from . import wikidata_entities as entities  # it reads the vocabulary of this module
+
+        if self.service == "api":
+            yield from entities.fetch_all(http, utc_now()).values()
+            return
+        try:
+            records = {r.source_id: r for r in self._fetch_sparql(http)}
+        except FetchError as error:
+            if self.raw or self.service == "v1":
+                raise
+            print(f"Wikidata query service failed ({error}); reading the entity API instead", file=sys.stderr)
+            records = entities.fetch_all(http, utc_now())
+        else:
+            if self.service == "v2" and not self.raw:
+                entities.repair(http, records, utc_now())
+        yield from records.values()
+
+    def _fetch_sparql(self, http: HttpClient) -> Iterator[SourceRecord]:
         rows: dict[str, dict[str, list[tuple]]] = defaultdict(lambda: defaultdict(list))
         for query in scope_queries():
             for b in self._query(http, query):
@@ -153,6 +183,7 @@ class WikidataProvider:
             for b in self._query_items(http, statements_query, batch):
                 key = self._row_key(b["p"]["value"], b["v"].get("xml:lang"))
                 rows[_tail(b["i"]["value"])][key].append((b["v"]["value"], b["v"].get("xml:lang"), None))
+        for batch in batched(ids, DATES_BATCH[self.service]):
             for b in self._query_items(http, dates_query, batch):
                 rows[_tail(b["i"]["value"])][f"date:{b['p']['value']}"].append(
                     (b["v"]["value"], None, b["x"]["value"])
@@ -160,7 +191,7 @@ class WikidataProvider:
         self._attach_entity_labels(http, rows)
         now = utc_now()
         for qid in ids:
-            if record := self.parse_item(qid, rows[qid], now):
+            if record := self.parse_item(qid, rows[qid], now, VERSIONS[self.service]):
                 yield record
 
     @staticmethod
@@ -190,7 +221,8 @@ class WikidataProvider:
                 for uri, _, _ in data.get(f"ref:{prop}", []):
                     data[f"entity:{prop}"] += [(v, lang, uri) for v, lang in labels[_tail(uri)]]
 
-    def parse_item(self, qid: str, data: dict[str, list[tuple]], now: str) -> SourceRecord | None:
+    def parse_item(self, qid: str, data: dict[str, list[tuple]], now: str,
+                   version: str = VERSIONS["api"]) -> SourceRecord | None:
         own = {_tail(v) for v, _, _ in data.get("class", [])}
         mapping = {**CLASSES, **JAPAN_CLASSES}
         level, fmt = next((mapping[c] for c in mapping if c in own), (None, None))
@@ -250,7 +282,7 @@ class WikidataProvider:
         if everything & HYBRID_CLASSES:
             add("note_flag", "hybrid_item", "P31", derived=True)
         return SourceRecord(
-            self.name, qid, level, fmt, f"https://www.wikidata.org/wiki/{qid}", "live-wdqs", now, out
+            self.name, qid, level, fmt, f"https://www.wikidata.org/wiki/{qid}", version, now, out
         )
 
     @staticmethod

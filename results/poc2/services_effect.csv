@@ -1,0 +1,5 @@
+wikidata_read_from,metric,ok,total,value,ci95_low,ci95_high
+published_baseline,baseline_season_2020_2026,1444,1840,0.7848,0.7654,0.803
+v1,baseline_season_2020_2026,1444,1840,0.7848,0.7654,0.803
+v2,baseline_season_2020_2026,1444,1840,0.7848,0.7654,0.803
+api,baseline_season_2020_2026,1444,1840,0.7848,0.7654,0.803

@@ -1,0 +1,12 @@
+frame,group,seasons,share
+forward,links_evident,1259,0.4081
+forward,links_hard,314,0.1018
+forward,absences_known_work,178,0.0577
+forward,absences_unknown_work,1126,0.365
+forward,doubts,208,0.0674
+reverse,flagged,8,0.0305
+reverse,linked,252,0.9618
+reverse,nobody_claims_it,2,0.0076
+forward_links_by_origin_of_evidence,shared,7,0.0045
+forward_links_by_origin_of_evidence,stated,22,0.014
+forward_links_by_origin_of_evidence,unstated,1544,0.9816

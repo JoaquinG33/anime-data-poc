@@ -1,0 +1,11 @@
+period,sources,units
+rest,annict,6236
+rest,annict+madb,1751
+rest,annict+madb+wikidata,3465
+rest,annict+wikidata,1699
+rest,madb,3566
+rest,madb+wikidata,25
+rest,wikidata,1263
+since_2020,annict,3201
+since_2020,annict+wikidata,1754
+since_2020,wikidata,157

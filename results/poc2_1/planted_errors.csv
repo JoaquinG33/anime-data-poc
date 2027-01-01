@@ -1,0 +1,11 @@
+planted,stratum,share,gate,detected
+nothing,,0.0,,True
+joined_with_a_sister_season,links_hard,0.05,M1_hard,True
+joined_although_it_does_not_exist,links_evident,0.05,M1,True
+whole_season_read_as_one_half,links_hard,0.05,M1_hard,True
+existing_season_called_missing,absences_known_work,0.06,M2_known_work,True
+existing_work_called_unknown,absences_unknown_work,0.08,M2,True
+doubt_without_the_right_record,doubts,0.08,M5_list,True
+everything_sent_to_review,doubts,0.5,M5_rate,True
+season_of_the_source_nobody_mentions,reverse,0.03,M3,True
+season_of_the_source_only_in_doubts,reverse,0.12,M4,True

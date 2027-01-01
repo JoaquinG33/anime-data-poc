@@ -1,0 +1,5 @@
+stratum,metric,ok,total,value,ci95_low,ci95_high
+joined_by_title_only,pairs_that_can_be_checked,180,808,0.2228,0.1954,0.2527
+joined_by_title_only,confirmed_by_ids_the_rules_never_read,174,180,0.9667,0.9292,0.9846
+joined_with_a_shared_id,pairs_that_can_be_checked,5966,6110,0.9764,0.9723,0.9799
+joined_with_a_shared_id,confirmed_by_ids_the_rules_never_read,5963,5966,0.9995,0.9985,0.9998

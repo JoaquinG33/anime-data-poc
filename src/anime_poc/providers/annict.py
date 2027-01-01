@@ -3,6 +3,9 @@
 Terms in force since 2026-11-25 (https://annict.com/terms/api): commercial use allowed; works may be
 stored without limit; bulk data must never be exposed to third parties; images are not licensed;
 commercial AI/ML use needs permission. Only works are read, never user data.
+
+Annict asks bulk readers to send one request at a time and to spread a full copy over hours or days
+(https://wikino.app/s/annict/pages/419): hence the long interval and the sessions that can be resumed.
 """
 
 from __future__ import annotations
@@ -27,18 +30,38 @@ QUARTER = {"WINTER": "01", "SPRING": "04", "SUMMER": "07", "AUTUMN": "10"}
 
 # Field names checked against the public schema of the service on 2026-12-30.
 QUERY = """
-query Works($after: String, $first: Int!) {
-  searchWorks(first: $first, after: $after, orderBy: {field: CREATED_AT, direction: ASC}) {
-    pageInfo { hasNextPage endCursor }
+query Works($ids: [Int!], $first: Int!) {
+  searchWorks(first: $first, annictIds: $ids) {
+    pageInfo { hasNextPage }
     nodes {
       annictId title titleKana titleRo titleEn media seasonYear seasonName
       episodesCount noEpisodes malAnimeId syobocalTid
-      programs(first: 1, orderBy: {field: STARTED_AT, direction: ASC}) { nodes { startedAt } }
+      programs(first: 1, orderBy: {field: STARTED_AT, direction: ASC}) { nodes { startedAt rebroadcast } }
       seriesList(first: 5) { nodes { annictId name } }
     }
   }
 }
 """
+
+NEWEST = """
+query Newest($first: Int!) {
+  searchWorks(first: $first, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { annictId } }
+}
+"""
+
+
+class Paused(FetchError):
+    """The session reached its limit of pages. What was read is cached: the next session continues."""
+
+
+def is_premiere(day: str, work: dict) -> bool:
+    """The first programme that Annict lists for an old work is often a rerun: its own quarter tells them apart."""
+    year, quarter = work.get("seasonYear"), QUARTER.get(work.get("seasonName") or "")
+    if not year:
+        return False
+    month = int(day[:4]) * 12 + int(day[5:7])
+    first = year * 12 + int(quarter or 1)
+    return first - 1 <= month <= first + (3 if quarter else 12)
 
 
 def _japanese_day(moment: str | None) -> tuple[str, str] | None:
@@ -51,28 +74,45 @@ def _japanese_day(moment: str | None) -> tuple[str, str] | None:
 class AnnictProvider:
     name = "annict"
     license_id = "annict-api-terms-2026"
-    min_interval = 1.0  # documented limit with a token: 600 per minute; bulk reads should be spread out
+    min_interval = 20.0  # the limit is 600 per minute, but a full copy (about 370 pages) must take hours
+    cache_days = 7  # time to finish a copy split into sessions
+
+    def __init__(self, pages: int | None = None) -> None:
+        self.pages = pages  # most requests to send in this session
 
     def _attr(self, name: str, value: str, field: str, **kw) -> Attribute:
         return Attribute(name, value, source_field=field, license_id=self.license_id, **kw)
 
     def fetch(self, http: HttpClient, work_dir: Path) -> Iterator[SourceRecord]:
-        token = os.environ.get(TOKEN_VARIABLE)
+        """Read the works by ranges of ids.
+
+        The cursors of Annict are plain offsets and many works share their creation time, so following them
+        repeats some works and silently skips others (32 of the first 300 on 2026-12-30).
+        """
+        token = os.environ.get(TOKEN_VARIABLE, "").strip()
         if not token:
             raise FetchError(f"Annict needs a personal access token in {TOKEN_VARIABLE}")
-        now, cursor = utc_now(), None
-        while True:
-            body = json.dumps({"query": QUERY, "variables": {"after": cursor, "first": PAGE}})
-            answer = http.post_json(ENDPOINT, body, headers={"Authorization": f"Bearer {token}"})
+        now, read = utc_now(), 0
+
+        def ask(query: str, **variables) -> dict:
+            if self.pages is not None and http.network_requests >= self.pages:
+                raise Paused(f"{read} works read so far; run the same command again to continue")
+            answer = http.post_json(ENDPOINT, json.dumps({"query": query, "variables": variables}),
+                                    headers={"Authorization": f"Bearer {token}"}, ttl=self.cache_days * 86400)
             if answer.get("errors") or not answer.get("data"):
                 raise FetchError(f"Annict rejected the query: {str(answer.get('errors'))[:200]}")
-            page = answer["data"]["searchWorks"]
-            for work in page["nodes"]:
-                if work:
-                    yield self.parse_work(work, now)
-            if not page["pageInfo"]["hasNextPage"]:
-                return
-            cursor = page["pageInfo"]["endCursor"]
+            return answer["data"]["searchWorks"]
+
+        last = max((w["annictId"] for w in ask(NEWEST, first=PAGE)["nodes"] if w), default=0)
+        for start in range(1, last + 1, PAGE):
+            ids = list(range(start, start + PAGE))
+            page = ask(QUERY, ids=ids, first=PAGE)
+            works = {w["annictId"]: w for w in page["nodes"] if w}
+            if page["pageInfo"]["hasNextPage"] or len(works) != len(page["nodes"]) or not works.keys() <= set(ids):
+                raise FetchError(f"Annict gave an incomplete or unexpected answer for the ids from {start}")
+            for sid in sorted(works):
+                read += 1
+                yield self.parse_work(works[sid], now)
 
     def parse_work(self, work: dict, now: str) -> SourceRecord:
         attr, sid = self._attr, str(work["annictId"])
@@ -82,8 +122,9 @@ class AnnictProvider:
             if value := (work.get(field) or "").strip():
                 out.append(attr(name, value, field, lang=lang))
         programs = (work.get("programs") or {}).get("nodes") or []
-        start = _japanese_day(programs[0].get("startedAt")) if programs else None
-        if start:
+        first = programs[0] if programs else {}
+        start = None if first.get("rebroadcast") else _japanese_day(first.get("startedAt"))
+        if start and is_premiere(start[0], work):
             out.append(attr("start_date", start[0], "programs.startedAt", qualifier=start[1], derived=True))
         elif work.get("seasonYear"):
             # A broadcast quarter only bounds the premiere: keep the year and never invent the month.

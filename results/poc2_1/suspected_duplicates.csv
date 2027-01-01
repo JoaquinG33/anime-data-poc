@@ -1,0 +1,9 @@
+in_queue_of_poc2,title_was_readable_for_poc2,poc2_1,pairs
+False,False,in_review,14
+False,False,linked,16
+False,True,in_review,3
+True,False,in_review,4
+True,False,linked,1
+True,True,in_review,3
+True,True,linked,8
+True,True,part_of_it,6

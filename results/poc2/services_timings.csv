@@ -1,0 +1,8 @@
+service,round,records,network_requests,seconds,answered_by
+v1,1,9401,53,69.7,live-wdqs
+v1,2,9401,53,63.9,live-wdqs
+v1,3,9401,53,66.2,live-wdqs
+v2,1,9401,35,69.4,live-entity-api|live-wdqs-v2
+v2,2,9401,35,68.1,live-entity-api|live-wdqs-v2
+v2,3,9401,35,77.0,live-entity-api|live-wdqs-v2
+api,1,9401,240,308.1,live-entity-api

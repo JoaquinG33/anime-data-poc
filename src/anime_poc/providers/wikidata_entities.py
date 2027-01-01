@@ -10,7 +10,8 @@ from collections import defaultdict
 from collections.abc import Iterable
 
 from ..http_client import HttpClient, mediawiki_ok
-from ..providers import wikidata as wd
+from ..models import SourceRecord
+from . import wikidata as wd
 
 API = "https://www.wikidata.org/w/api.php"
 PER_REQUEST = 50
@@ -67,10 +68,18 @@ def attach_names(rows: dict[str, dict], names: dict[str, dict]) -> None:
                                            if lang in LANGUAGES | {""}]
 
 
+def usable(entity: dict | None) -> bool:
+    return bool(entity) and "missing" not in entity and "redirect" not in entity
+
+
 def records_of(entities: dict[str, dict], names: dict[str, dict] | None = None, at: str = "") -> dict:
-    rows = {q: rows_of(e) for q, e in entities.items() if e and "missing" not in e and "redirect" not in e}
+    rows = {q: rows_of(e) for q, e in entities.items() if usable(e)}
     attach_names(rows, names or {})
-    provider = wd.WikidataProvider()
+    return parse_rows(rows, at)
+
+
+def parse_rows(rows: dict[str, dict], at: str) -> dict[str, SourceRecord]:
+    provider = wd.WikidataProvider("api")
     parsed = ((q, provider.parse_item(q, data, at)) for q, data in rows.items())
     return {q: record for q, record in parsed if record}
 
@@ -83,6 +92,16 @@ def fetch_entities(http: HttpClient, ids: Iterable[str], props: str = "labels|al
                   "props": props}
         out |= http.fetch_json(API, params=params, valid=mediawiki_ok, **kw)["entities"]
     return out
+
+
+def fetch_all(http: HttpClient, at: str = "", **kw) -> dict[str, SourceRecord]:
+    """The whole source without SPARQL. Entities are large: only the used rows are kept in memory."""
+    rows: dict[str, dict] = {}
+    for batch in wd.batched(sorted(set().union(*search_scope(http, **kw).values())), PER_REQUEST):
+        rows |= {q: rows_of(e) for q, e in fetch_entities(http, batch, **kw).items() if usable(e)}
+    named = {q for data in rows.values() for p in wd.ENTITY_PROPERTIES for q, _, _ in data.get(f"ref:{p}", [])}
+    attach_names(rows, fetch_entities(http, named, props="labels", **kw))
+    return parse_rows(rows, at)
 
 
 def search_scope(http: HttpClient, **kw) -> dict[str, set[str]]:
@@ -108,7 +127,8 @@ def search_scope(http: HttpClient, **kw) -> dict[str, set[str]]:
 
 
 def damaged(records: dict) -> set[str]:
-    """Records with text the query service destroyed: query-next turns characters beyond U+FFFF into U+FFFD."""
+    """Records with text the query service destroyed: v2 turns characters beyond U+FFFF into U+FFFD, in every
+    answer format (JSON, XML, TSV and CSV; checked on 2026-12-30)."""
     return {sid for sid, r in records.items() if any("\ufffd" in a.value for a in r.attributes)}
 
 

@@ -84,7 +84,7 @@ def test_a_crash_while_writing_rolls_everything_back(store, monkeypatch):
 
     monkeypatch.setattr(SourceStore, "insert", staticmethod(dies))
     with pytest.raises(KeyboardInterrupt):
-        update(store, [rec(i, "別題") for i in range(400)], "day1")
+        update(store, [rec(i, "別題") for i in range(400)], "day1", allow_loss=True)
     monkeypatch.undo()
     assert content(store.load()) == before
     with closing(sqlite3.connect(store.path)) as conn:

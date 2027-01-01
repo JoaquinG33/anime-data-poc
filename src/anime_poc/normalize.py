@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from datetime import date
+from functools import lru_cache
 
 _ROMAN = {"ii": 2, "iii": 3, "iv": 4}
 _KANJI = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
@@ -33,6 +34,7 @@ def fold(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+@lru_cache(maxsize=300_000)  # pure, and called for the same titles again and again
 def title_key(text: str) -> str:
     """Comparison key: letters and digits only (any script), accents removed from Latin."""
     folded = unicodedata.normalize("NFKC", text).casefold()
@@ -91,6 +93,7 @@ _SMALL_Y = {"ャ": "a", "ュ": "u", "ョ": "o"}
 _SMALL_V = {"ァ": "a", "ィ": "i", "ゥ": "u", "ェ": "e", "ォ": "o"}
 
 
+@lru_cache(maxsize=300_000)  # pure, and called for the same titles again and again
 def kana_to_romaji(text: str) -> str:
     chars = [
         chr(ord(c) + 0x60) if "\u3041" <= c <= "\u3096" else c
@@ -118,6 +121,7 @@ def kana_to_romaji(text: str) -> str:
     return "".join(out)
 
 
+@lru_cache(maxsize=300_000)  # pure, and called for the same titles again and again
 def romaji_key(text: str) -> str:
     """Romaji key tolerant to long vowels and to the particles wa/ha, o/wo, e/he."""
     folded = unicodedata.normalize("NFD", text.casefold())

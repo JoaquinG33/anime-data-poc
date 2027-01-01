@@ -2,7 +2,8 @@
 
 A source can be wrong for a day (vandalism, a truncated export, a renamed class). So the stored copy
 only changes through a reviewed difference: every change is logged with its old value, records that
-vanish are kept as tombstones, and an unusually large loss stops the update.
+vanish are kept as tombstones, suspect records keep their stored version, and an unusually large difference of any kind
+stops the update (see ``guard``).
 """
 
 from __future__ import annotations
@@ -14,22 +15,18 @@ from collections.abc import Iterable
 from contextlib import closing
 from dataclasses import dataclass, field
 
+from ..guard import UnsafeUpdate, inspect
 from ..models import SourceRecord
 from ..store import SourceStore
-
-MAX_LOSS = 0.02  # share of the stored records that one update may remove without a human decision
 
 LOG_SCHEMA = """
 CREATE TABLE IF NOT EXISTS change (at TEXT NOT NULL, source_id TEXT NOT NULL, kind TEXT NOT NULL,
     name TEXT, old TEXT, new TEXT);
 CREATE TABLE IF NOT EXISTS tombstone (source_id TEXT PRIMARY KEY, removed_at TEXT NOT NULL,
     merged_into TEXT, content TEXT NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS quarantine (source_id TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL, content TEXT NOT NULL);
 """
 Values = dict[str, list[tuple]]
-
-
-class UnsafeUpdate(RuntimeError):
-    """The new data loses too much to be applied without a person looking at it."""
 
 
 def values_of(r: SourceRecord) -> Values:
@@ -45,6 +42,7 @@ class Delta:
     removed: list[str] = field(default_factory=list)
     changed: dict[str, dict[str, tuple[list, list]]] = field(default_factory=dict)
     stored: int = 0
+    quarantine: dict[str, str] = field(default_factory=dict)
 
     @property
     def touched(self) -> int:
@@ -70,21 +68,26 @@ def update(store: SourceStore, incoming: Iterable[SourceRecord], at: str, *, com
 
     ``complete``  the incoming records are the whole source: whatever is missing was removed.
     ``removed``   for partial updates, ids known to be gone, with the id they were merged into.
+    ``allow_loss``  somebody has looked at the difference: apply it whatever its size. Suspect records stay apart.
     """
     new = {r.source_id: r for r in incoming}  # network errors surface here, before touching the store
     old = store.load()
     gone = dict(removed or {})
     if complete:
         gone |= {sid: gone.get(sid) for sid in old.keys() - new.keys()}
-    target = {**old, **new}
+    report = inspect(old, new, removed=len(old.keys() & gone.keys()))
+    if report.refused and not allow_loss:
+        raise UnsafeUpdate("; ".join(report.refused))
+    target = {**old, **{sid: r for sid, r in new.items() if sid not in report.quarantine}}
     for sid in gone:
         target.pop(sid, None)
     delta = compare(old, target)
-    if old and not allow_loss and len(delta.removed) > max(MAX_LOSS * len(old), 5):
-        raise UnsafeUpdate(f"{len(delta.removed)} of {len(old)} records would disappear")
+    delta.quarantine = report.quarantine
     with closing(sqlite3.connect(store.path)) as conn, conn:
         conn.executescript(LOG_SCHEMA)
         conn.execute("BEGIN")
+        conn.executemany("INSERT INTO quarantine VALUES (?,?,?,?)", [
+            (sid, at, why, json.dumps(values_of(new[sid]), ensure_ascii=False)) for sid, why in report.quarantine.items()])
         for sid in delta.removed:
             content = json.dumps(values_of(old[sid]), ensure_ascii=False)
             conn.execute("INSERT OR REPLACE INTO tombstone VALUES (?,?,?,?)", (sid, at, gone.get(sid), content))
@@ -101,3 +104,20 @@ def update(store: SourceStore, incoming: Iterable[SourceRecord], at: str, *, com
             conn.execute("DELETE FROM record WHERE source_id=?", (sid,))
         SourceStore.insert(conn, (target[sid] for sid in [*delta.added, *delta.changed]))
     return delta
+
+
+def merged(store: SourceStore) -> dict[str, str]:
+    """Records that the source merged into another one, followed to the last destination."""
+    if not store.exists():
+        return {}
+    with closing(sqlite3.connect(store.path)) as conn:
+        conn.executescript(LOG_SCHEMA)
+        direct = dict(conn.execute("SELECT source_id, merged_into FROM tombstone WHERE merged_into IS NOT NULL"))
+    out = {}
+    for old, new in direct.items():
+        seen = {old}
+        while new in direct and new not in seen:
+            seen.add(new)
+            new = direct[new]
+        out[old] = new
+    return out

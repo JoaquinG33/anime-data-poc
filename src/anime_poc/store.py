@@ -5,6 +5,8 @@ Deleting ``<provider>.sqlite`` removes that source completely; nothing else refe
 
 from __future__ import annotations
 
+import hashlib
+import shutil
 import sqlite3
 from collections.abc import Iterable
 from contextlib import closing
@@ -56,6 +58,30 @@ class SourceStore:
                     raise ValueError(f"record of {r.provider!r} written to {self.provider!r} store")
             self.insert(conn, records)
         return len(records)
+
+    def archive(self) -> Path | None:
+        """Copy the current content next to the stores, so that a new ingest never erases a published baseline."""
+        if not self.exists():
+            return None
+        content = hashlib.sha256(self.path.read_bytes()).hexdigest()[:12]
+        target = self.path.parent / "archive" / f"{self.provider}-{content}.sqlite"
+        if not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            partial = target.with_suffix(".part")
+            shutil.copy2(self.path, partial)
+            partial.replace(target)
+        return target
+
+    def restore(self, copy: Path) -> Path | None:
+        """Go back to an archived copy. The current content is archived first, so this can be undone too."""
+        with closing(sqlite3.connect(f"{copy.resolve().as_uri()}?mode=ro", uri=True)) as conn:
+            if conn.execute("PRAGMA integrity_check").fetchone() != ("ok",) or not conn.execute("SELECT count(*) FROM record").fetchone()[0]:
+                raise ValueError(f"{copy.name} is damaged or empty")
+        current = self.archive()
+        partial = self.path.with_suffix(".part")
+        shutil.copy2(copy, partial)
+        partial.replace(self.path)
+        return current
 
     @staticmethod
     def insert(conn: sqlite3.Connection, records: Iterable[SourceRecord]) -> None:

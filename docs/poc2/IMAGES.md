@@ -44,7 +44,11 @@ DMM y Rakuten no se pudieron abrir [?].
   gestionan las retiradas**; quien aloja la copia asume la responsabilidad [V].
 - Dice que trabajan «con cadenas y estudios», sin precisar con cuáles ni si incluye anime [V].
 - Tiene imagen para el 82 % de las series de TV desde 2020, **ninguna película**, y una ficha por serie [V].
-- Enlazar solo la imagen evita copiar su base, pero la obligación de compartir igual requiere consulta [?].
+- **Hay planes de pago sin compartir igual** ([planes](https://www.tvmaze.com/api/plans)): 250 USD al mes con licencia CC BY y 500 USD con
+  licencia propia sin atribución [V]. No dicen si incluyen las imágenes [?].
+- Su [política](https://www.tvmaze.com/site/copyright) solo admite imágenes hechas para difundirse, como las de prensa, pero las suben los
+  usuarios [V].
+- Con la API gratuita, enlazar solo la imagen evita copiar su base, pero compartir igual requiere consulta [?].
 
 ## ¿Y las excepciones legales?
 

@@ -1,0 +1,12 @@
+type,works,present,title_type_and_day,title_type_and_quarter,reading,reading_with_quarter
+MOVIE,370,0.8757,0.6204,0.9938,do_not_include_yet,acceptable_with_notice
+ONA,477,0.8784,0.4749,0.9952,do_not_include_yet,acceptable_with_notice
+ONA:over_5_minutes,269,0.9182,0.5344,0.996,do_not_include_yet,acceptable_with_notice
+ONA:under_5_minutes,208,0.8269,0.3895,0.9942,do_not_include_yet,do_not_include_yet
+OVA,63,0.9048,0.2105,0.9474,do_not_include_yet,acceptable_with_notice
+OVA:over_5_minutes,60,0.9,0.2222,0.9444,do_not_include_yet,acceptable_with_notice
+OVA:under_5_minutes,3,1.0,0.0,1.0,do_not_include_yet,competes
+SPECIAL,138,0.7609,0.181,0.981,do_not_include_yet,do_not_include_yet
+SPECIAL:over_5_minutes,96,0.8958,0.1977,0.9884,do_not_include_yet,acceptable_with_notice
+SPECIAL:under_5_minutes,42,0.4524,0.1053,0.9474,do_not_include_yet,do_not_include_yet
+TV,1437,0.9951,0.986,1.0,competes,competes

@@ -129,13 +129,34 @@ Ruff pasó en los archivos Python nuevos y modificados. La comprobación global 
 diagnósticos en archivos de las PoC sin modificar. Se conservó el alcance de esta entrega. Los pasos
 para repetir las pruebas, incluida la instalación independiente, están en [Desarrollo](DEVELOPMENT.md).
 
+## Integración con la PoC 2.1
+
+Comprobación del 01-01-2027 tras unir la alfa con el trabajo de la PoC 2.1. Las secciones anteriores describen
+la entrega original y no se han recalculado. Se usó Windows con Python 3.13.17 y una descarga nueva de Wikidata.
+
+| Comprobación | Resultado |
+|---|---|
+| Descarga | 9.401 elementos, 5 textos reparados, 91 solicitudes de red |
+| Catálogo | 8.872 fichas, 1.171 series recientes, 1.303 temporadas (406 recientes). Sin incumplimientos ni mínimos sin alcanzar |
+| Pruebas sin red | 464 correctas: 352 de las PoC y 112 de la alfa |
+| Chrome, Firefox 162.0.1 y WebKit | 55 vistas, 28 análisis axe y 14 envíos en cada uno. Sin solicitudes externas ni errores de JavaScript |
+| Paquete en un entorno nuevo | Dos arranques, reconstrucción con la misma huella y progreso conservado, sin red |
+| p95 de búsqueda, filtros y detalle | 27,56, 2,30 y 1,05 ms |
+| Títulos largos o con sufijo | 1.851 de 1.851 en la primera página, p95 de 28,92 ms |
+
+La huella lógica de esta copia es `1f38c154c017d8158aa55e553f32c39c7dbde6088e94d15a522e6d7291a48411`.
+
+- `anime_poc/models.py` conserva su versión congelada. La alfa registra sus dos atributos en su propio paquete.
+- En Chrome y WebKit el comprobador imprime un `WinError 10038` al cerrar su servidor temporal. Cierra los
+  sockets desde otro hilo. No afecta al resultado ni ocurre en la prueba del paquete instalado.
+
 ## Qué falta para una decisión de producto
 
 Los recuentos del índice sirven para probar navegación y registro. No tienen por denominador todas las
 emisiones existentes. El 78,5 % de la primera línea base y la estimación del 98,8 % con mapas de ID
 pertenecen al experimento anterior. Ninguna de estas cifras describe la cobertura de esta aplicación.
 
-Falta la medición mediante la API de Annict y la revisión ciega cronometrada por una persona experta.
+Annict ya se ha medido. Falta la revisión ciega cronometrada por una persona experta.
 La hoja privada tiene las 120 filas previstas y ninguna respuesta. [Investigación pendiente](RESEARCH.md)
 describe la reconstrucción, los umbrales y los pasos para reanudar. Antes de ampliar o lanzar el producto
 se debe volver al [dictamen de la PoC 2](../poc2/DECISION.md), comprobar la utilidad con espectadores,

@@ -1,0 +1,141 @@
+{
+  "annict": {
+    "highest_id": 18656,
+    "ranges_read": 374,
+    "ranges_expected": 374,
+    "works": 18106,
+    "repeated_ids": 0,
+    "seen_by_the_old_method": 268,
+    "seen_by_the_old_method_and_missing": 0,
+    "stored_works": 18106,
+    "ids_of_the_public_map": 17858,
+    "ids_of_the_public_map_not_found": 0
+  },
+  "costs": {
+    "before": {
+      "favourable": 2.2,
+      "central": 7.3,
+      "adverse": 28.4
+    },
+    "after": {
+      "favourable": 1.9,
+      "central": 5.6,
+      "adverse": 21.0
+    }
+  },
+  "failures": {
+    "scenarios": 19,
+    "passed": 19,
+    "records": 18106
+  },
+  "identify": {
+    "wrong_works_of_first_rule": 24,
+    "revision_1_rounds_1_and_2": 0.9774,
+    "revision_2_round_2": 0.9592,
+    "revision_2_round_2_exact": 0.9388
+  },
+  "loss": {
+    "all": 0,
+    "without_annict": 3326,
+    "without_madb": 0,
+    "without_wikidata": 166
+  },
+  "replay": {
+    "records_added": 1172,
+    "new_units": 858,
+    "new_doubts": 30,
+    "new_serious_conflicts": 18,
+    "shown_values_changed": 48,
+    "ids_joined": 0,
+    "ids_gone_from_every_source": 0,
+    "ids_without_destination": 0,
+    "records_moved_to_another_id": 0,
+    "sources_refused": 0,
+    "units_at_the_end": 23403,
+    "slowest_month_seconds": 16.1,
+    "start_queue": 1490
+  },
+  "rivals": {
+    "MOVIE": "do_not_include_yet",
+    "ONA": "do_not_include_yet",
+    "ONA:over_5_minutes": "do_not_include_yet",
+    "ONA:under_5_minutes": "do_not_include_yet",
+    "OVA": "do_not_include_yet",
+    "OVA:over_5_minutes": "do_not_include_yet",
+    "OVA:under_5_minutes": "do_not_include_yet",
+    "SPECIAL": "do_not_include_yet",
+    "SPECIAL:over_5_minutes": "do_not_include_yet",
+    "SPECIAL:under_5_minutes": "do_not_include_yet",
+    "TV": "competes"
+  },
+  "synthetic": {
+    "yearly_merge_rate": 0.01489,
+    "measured_rates": {
+      "records_added": 1172,
+      "corrections": 1565,
+      "merges": 529,
+      "deletions": 529,
+      "seasons_finished": 870,
+      "new_units": 858,
+      "new_doubts": 192,
+      "new_serious_conflicts": 190,
+      "shown_values_changed": 556,
+      "ids_joined": 6,
+      "ids_gone_from_every_source": 220,
+      "ids_without_destination": 0,
+      "records_moved_to_another_id": 3,
+      "sources_refused": 0,
+      "units_at_the_end": 23177,
+      "slowest_month_seconds": 19.0
+    },
+    "triple_rates": {
+      "records_added": 1172,
+      "corrections": 4567,
+      "merges": 1569,
+      "deletions": 1569,
+      "seasons_finished": 850,
+      "new_units": 870,
+      "new_doubts": 475,
+      "new_serious_conflicts": 506,
+      "shown_values_changed": 1513,
+      "ids_joined": 12,
+      "ids_gone_from_every_source": 657,
+      "ids_without_destination": 0,
+      "records_moved_to_another_id": 11,
+      "sources_refused": 0,
+      "units_at_the_end": 22746,
+      "slowest_month_seconds": 17.8
+    },
+    "annict_down_three_months": {
+      "records_added": 1172,
+      "corrections": 1565,
+      "merges": 529,
+      "deletions": 529,
+      "seasons_finished": 870,
+      "new_units": 859,
+      "new_doubts": 193,
+      "new_serious_conflicts": 190,
+      "shown_values_changed": 569,
+      "ids_joined": 6,
+      "ids_gone_from_every_source": 221,
+      "ids_without_destination": 0,
+      "records_moved_to_another_id": 3,
+      "sources_refused": 0,
+      "units_at_the_end": 23177,
+      "slowest_month_seconds": 19.1
+    }
+  },
+  "unified": {
+    "units": 23117,
+    "divisions": 291,
+    "series": 913,
+    "values": 359362,
+    "values_with_provider_field_and_licence": 359362,
+    "doubts": 1519,
+    "megabytes": 55.6,
+    "fingerprint": "23d723a5bbde1a80e54a3286307d4738947cf1da3bf3ca97d4ab1fa3c86a0d12",
+    "identical_from_scratch": true,
+    "identical_when_updated_without_news": true,
+    "joined_pairs_are_right": 1.0
+  }
+}

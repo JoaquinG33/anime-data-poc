@@ -1,0 +1,5 @@
+sources,units,units_lost,units_since_2020,units_lost_since_2020,complete_since_2020,ids_without_destination,records_with_another_id_when_it_returns
+all,23408,0,5421,0,2664,0,0
+without_annict,14007,9437,1992,3326,1655,0,9449
+without_madb,19838,3566,5421,0,2664,0,3566
+without_wikidata,21685,1711,5256,166,2254,0,1711

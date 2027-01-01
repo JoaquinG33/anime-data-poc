@@ -17,10 +17,24 @@ from ..http_client import HttpClient, mediawiki_ok
 from ..matching import AUTO
 from ..models import BROADCAST, WORK
 from ..providers import wikidata as wd
+from ..providers import wikidata_entities
 from ..providers.madb import DATASETS, MadbProvider
 from ..report import read_csv, write_csv
 from ..store import SourceStore
-from . import costs, model, references, season_coverage, structure, sync, wikidata_entities
+from . import (
+    annict_quality,
+    audit_closing,
+    blind_audit,
+    costs,
+    formats,
+    model,
+    references,
+    review,
+    season_coverage,
+    structure,
+    sync,
+    transition,
+)
 
 OUT, LABELS = RESULTS_DIR / "poc2", VALIDATION_DIR / "poc2"
 SNAPSHOT = datetime(2026, 12, 30, 12, tzinfo=UTC)  # history is measured back from here
@@ -62,15 +76,15 @@ def collect_reference_lists() -> None:
 def collect_wikidata() -> None:
     """The same ingest against the old and the new query service, plus the series qualifiers."""
     timings = []
-    for name, endpoint in (("v1", wd.ENDPOINT), ("v2", wd.ENDPOINT_V2)):
+    for name in ("v1", "v2"):
         started = time.perf_counter()
         with _http(f"wd-{name}") as http:
             store = SourceStore(_root() / f"wikidata-{name}", "wikidata")
-            count = store.replace_all(wd.WikidataProvider(endpoint).fetch(http, _root()))
+            count = store.replace_all(wd.WikidataProvider(name, raw=True).fetch(http, _root()))
             timings.append({"service": name, "records": count, "network_requests": http.network_requests,
                             "seconds": round(time.perf_counter() - started, 1)})
     _write_json(_root() / "service_timings.json", timings)
-    provider = wd.WikidataProvider(wd.ENDPOINT_V2)
+    provider = wd.WikidataProvider("v2", raw=True)
     with _http("wd-structure") as http:
         query = lambda text: provider._query(http, text, ttl=references.FOREVER)  # noqa: E731
         ids = sorted(SourceStore(data_dir() / "sources", "wikidata").load())
@@ -126,8 +140,12 @@ def collect_madb() -> None:
             SourceStore(_root() / f"madb-{version}", "madb").replace_all(rows)
 
 
+def collect_transition() -> None:
+    _write_json(_root() / "transition_timings.json", transition.collect(_root() / "transition"))
+
+
 STEPS = {"lists": collect_reference_lists, "wikidata": collect_wikidata, "history": collect_history,
-         "fallback": collect_fallback, "madb": collect_madb}
+         "fallback": collect_fallback, "madb": collect_madb, "transition": collect_transition}
 
 
 # --- evaluate ------------------------------------------------------------------------------------
@@ -142,6 +160,40 @@ def coverage(records: Records) -> tuple[list[dict], list[dict]]:
     table = season_coverage.season_table(listings, baseline, tids, ids)
     rivals = season_coverage.rival_coverage(references.load_rivals(_root() / "rivals.json"), baseline, ids)
     return table, rivals
+
+
+def format_tables(records: Records, annict: Records | None = None) -> dict[str, list[dict]]:
+    """Closing of E2. ``other_formats.csv`` keeps the first measurement, over the same entries."""
+    entries = formats.load_entries(_root() / "rivals.json")
+    formats.classify(entries)
+    real = {"mal": {i for r in annict.values() for i in annict_quality.ids_of(r, "myanimelist")}} if annict else None
+    formats.mark_presence(entries, records, references.load_id_map(_root() / "arm.json"), real)
+    truth = {r["mal_id"]: r["true_origin"] for r in read_csv(LABELS / "format_origin_labels.csv")}
+    judged = Counter((e.origin, truth[i]) for e in formats.universe(entries) for i in e.mal if i in truth)
+    return {
+        "formats_refined": formats.coverage(entries), "formats_gap_causes": formats.gap_causes(entries),
+        "formats_origin_evidence": formats.evidence_table(entries),
+        "formats_origin_check": [
+            *({"checked_against": "blind_labels_ai_agent", "origin": a, "truth": b, "entries": n}
+              for (a, b), n in sorted(judged.items())),
+            *({"checked_against": "wikidata_country", "origin": x["origin"], "truth": x["wikidata_country"],
+               "entries": x["entries"]} for x in formats.country_check(entries, records))]}
+
+
+def review_tables(records: Records, table: list[dict], rows: list[dict], who: str) -> dict[str, list[dict]]:
+    """The four separate results of the season review: identification, errors, coverage and time."""
+    classes = {r["tid"]: r["class"] for r in season_coverage.review_sample(table)}
+    if found := review.problems(rows, classes):
+        raise ValueError("the review sheet needs corrections:\n" + "\n".join(found))
+    rows = review.answered(rows)
+    known = set().union(*(records[p].keys() for p in ("wikidata", "madb")))
+    other = lambda r: (r.get("other_record") or "").rsplit("/", 1)[-1].strip()  # noqa: E731
+    population = Counter(r["class"] for r in table if r["year"] >= 2020)
+    parts = {"identification": review.identification(rows, classes), "errors": review.errors(rows, classes),
+             "coverage": review.effective_coverage(rows, classes, population,
+                                                   lambda r: not other(r) or other(r) in known),
+             "times": review.times(rows, classes)}
+    return {f"review_{name}": [{"reviewer": who, **x} for x in part] for name, part in parts.items()}
 
 
 def label_check(table: list[dict], labels: list[dict]) -> tuple[list[dict], dict]:
@@ -255,22 +307,120 @@ def tvmaze_images(records: Records) -> list[dict]:
 
 def review_packet(records: Records) -> Path:
     """Blind sheet for a specialist, written outside the repository because it contains titles."""
+    path = _root() / "review_packet_v2.csv"
+    if path.exists() and review.answered(read_csv(path)):
+        raise SystemExit(f"{path} already has answers: move it before making a new sheet")
     table, _ = coverage(records)
     listings = {x.tid: x for x in references.load_listings(_root() / "syoboi.json")}
     rows = []
     for row in season_coverage.review_sample(table):
         x = listings[row["tid"]]
         found = records[row["provider"]][row["source_id"]] if row["source_id"] else None
-        start = found.first("start_date") if found else None
+        value = lambda name: (a.value if found and (a := found.first(name)) else "")  # noqa: E731
         titles = found.values("title_ja") + found.values("title_intl") if found else []
         rows.append({"tid": x.tid, "url": f"https://cal.syoboi.jp/tid/{x.tid}", "title": x.title,
                      "broadcast_start": f"{x.year}-{x.month:02d}", "channel": x.channel, "episodes": x.episodes,
                      "candidate": found.url if found else "", "candidate_title": titles[0] if titles else "",
-                     "candidate_start": start.value if start else "", "verdict": "", "minutes": "", "notes": ""})
+                     "candidate_start": value("start_date"), "candidate_end": value("end_date"),
+                     "candidate_episodes": value("episode_count"), **dict.fromkeys(review.ANSWERS, "")})
     random.Random(0).shuffle(rows)
-    path = _root() / "review_packet.csv"
     write_csv(path, rows)
     return path
+
+
+def human_review(records: Records) -> dict:
+    """Measure the specialist's sheet. Titles, links and notes stay outside the repository."""
+    table, _ = coverage(records)
+    rows = read_csv(_root() / "review_packet_v2.csv")
+    tables = review_tables(records, table, rows, "human")
+    done = review.answered(rows)
+    if not done:
+        return {"answered": 0, "pending": len(rows)}
+    tables["review_agreement"] = review.agreement(read_csv(LABELS / "season_labels_v2.csv"), done)
+    for name, part in tables.items():
+        if part:
+            write_csv(OUT / "human" / f"{name}.csv", part)
+    return {"answered": len(done), "pending": len(rows) - len(done), "written": str(OUT / "human")}
+
+
+def audit_packet() -> dict:
+    """Blind package for two AI reviewers, made from the sheet that was prepared for the specialist."""
+    root = _root() / "ai_audit"
+    return {"folder": str(root), "sha256": blind_audit.prepare(root, _root() / "review_packet_v2.csv")}
+
+
+def ai_audit(records: Records) -> dict:
+    """Apply docs/poc2/AUDIT_CRITERIA.md. Only statistics reach the repository."""
+    table, _ = coverage(records)
+    classes = {r["tid"]: r["class"] for r in season_coverage.review_sample(table)}
+    tables, answers, passed = blind_audit.compare(_root() / "ai_audit", classes)
+    for who, rows in answers.items():
+        for name, part in review_tables(records, table, rows, f"ai_{who}").items():
+            tables.setdefault(name, []).extend(part)
+    for name, part in tables.items():
+        if part:
+            write_csv(OUT / "ai_audit" / f"{name}.csv", part)
+    return {"passed": passed, "human_validation": False, "criteria": tables["criteria"]}
+
+
+def ai_audit_closing(records: Records) -> dict:
+    """One audit instead of two. It publishes statistics apart from ``ai_audit`` and never approves anything."""
+    root, who = _root() / "ai_audit", "claude"
+    table, _ = coverage(records)
+    classes = {r["tid"]: r["class"] for r in season_coverage.review_sample(table)}
+    original, audit, _ = audit_closing.load(root, who, classes, audit_closing.FROZEN.read_text(encoding="utf-8"))
+    resolutions = read_csv(root / "private" / "resolutions.csv")
+    if faults := audit_closing.check_resolutions(resolutions, audit_closing.disagreements(original, audit)):
+        raise SystemExit("the resolutions need corrections:\n" + "\n".join(faults))
+    first = {r["tid"]: r for r in original}
+    checks = blind_audit.criteria(who, original, audit)
+    known = set().union(*(records[p].keys() for p in ("wikidata", "madb")))
+    tables = {"criteria": checks, "agreement": audit_closing.agreement_by(original, audit, {
+        "all": dict.fromkeys(classes, "all"), "class": classes, "confidence": {r["tid"]: r["confidence"] for r in audit},
+        "original_proposal": {t: r["proposal"] for t, r in first.items()},
+        "original_coverage": {t: r["coverage"] for t, r in first.items()}})}
+    tables["causes"] = [{"supported": s, "cause": c, "impact": i, "rows": n} for (s, c, i), n in
+                        sorted(Counter((r["supported"], r["cause"], r["impact"]) for r in resolutions).items())]
+    for name, rows in audit_closing.scenarios(original, audit, resolutions).items():
+        parts = review_tables(records, table, rows, name)
+        inner = review_tables(records, table, audit_closing.seen_from_our_data(rows, known), name)["review_coverage"]
+        parts["review_coverage"] = [next(x for x in inner if x["metric"] == "work_known") if r["metric"] == "work_known" else r
+                                    for r in parts["review_coverage"]]
+        parts["hidden_records"] = [{"reviewer": name, **audit_closing.hidden_records(rows, classes, known)}]
+        for key, part in parts.items():
+            tables.setdefault(key, []).extend(part)
+    for name, part in tables.items():
+        if part:
+            write_csv(OUT / "ai_audit_closing" / f"{name}.csv", part)
+    return {"audits": 1, "audits_required_by_the_frozen_criteria": len(blind_audit.REVIEWERS), "approved": False,
+            "human_validation": False, "criteria_met": {r["criterion"]: bool(r["met"]) for r in checks}}
+
+
+def annict_report(records: Records, only_annict: Records) -> dict:
+    """First condition of DECISION.md. Writes counts: no value of Annict leaves the data folder."""
+    if "annict" not in only_annict:
+        raise SystemExit("no data of Annict yet: run `ingest annict` with a token (docs/poc2/SOURCES.md)")
+    annict = only_annict["annict"]
+    table, _ = coverage(records)
+    rows, verdict = annict_quality.measure(references.load_listings(_root() / "syoboi.json"), table, annict,
+                                           references.load_id_map(_root() / "arm.json"), (SNAPSHOT.year, SNAPSHOT.month))
+    write_csv(OUT / "annict_quality.csv", rows)
+    write_csv(OUT / "formats_refined_with_annict.csv", format_tables(records, annict)["formats_refined"])
+    (OUT / "annict_summary.json").write_text(json.dumps(verdict, indent=2) + "\n", encoding="utf-8")
+    return verdict
+
+
+def transition_tables(records: Records) -> dict[str, list[dict]]:
+    """Closing of E5, plus the published coverage repeated with the data of each road."""
+    stores = transition.load(_root() / "transition")
+    rows = []
+    for name, wikidata in {"published_baseline": records["wikidata"], **stores}.items():
+        table, _ = coverage({**records, "wikidata": wikidata})
+        recent = [r["class"] for r in table if r["year"] >= 2020]
+        rows.append({"wikidata_read_from": name,
+                     **ratio_row("baseline_season_2020_2026", recent.count(season_coverage.OWN), len(recent))})
+    return {"services_final": transition.compare(stores, records["wikidata"]), "services_effect": rows,
+            "services_timings": _read_json("transition_timings.json")}
 
 
 def model_results() -> list[dict]:
@@ -305,6 +455,12 @@ def evaluate(records: Records, with_tvmaze: Records) -> dict:
     write_csv(OUT / "cost_scenarios.csv", [{"line": k, **{s: e[k] for s, e in estimates.items()}}
                                            for k in estimates["central"]])
     write_csv(OUT / "cost_sensitivity.csv", costs.sensitivity(v))
+    closing = {**format_tables(records),
+               **review_tables(records, table, read_csv(LABELS / "season_labels_v2.csv"), "ai_agent"),
+               **transition_tables(records)}
+    for name, rows in closing.items():
+        if rows:
+            write_csv(OUT / f"{name}.csv", rows)
     if "tvmaze" in with_tvmaze:
         write_csv(OUT / "tvmaze_images.csv", tvmaze_images(with_tvmaze))
     inputs = [p for p in sorted(root.glob("*.json")) if p.name != "season_table.json"]

@@ -1,0 +1,11 @@
+stratum,metric,ok,total,value,ci95_low,ci95_high
+joined,joined_pairs_are_the_same_work,248,248,1.0,0.9847,1.0
+joined,joined_pairs_undecidable,0,248,0.0,-0.0,0.0153
+joined,records_with_a_twin_left_apart,10,200,0.05,0.0274,0.0896
+joined,records_without_their_twin_of_some_source,8,200,0.04,0.0204,0.0769
+alone,records_with_a_twin_left_apart,4,80,0.05,0.0196,0.1216
+alone,records_without_their_twin_of_some_source,4,80,0.05,0.0196,0.1216
+similar_title_madb_wikidata,joined_pairs_are_the_same_work,27,29,0.931,0.7804,0.9809
+similar_title_madb_wikidata,joined_pairs_undecidable,1,30,0.0333,0.0059,0.1667
+similar_title_madb_wikidata,records_with_a_twin_left_apart,26,30,0.8667,0.7032,0.9469
+similar_title_madb_wikidata,records_without_their_twin_of_some_source,26,30,0.8667,0.7032,0.9469
