@@ -489,6 +489,50 @@ def test_a_series_that_later_gets_seasons_does_not_block_the_import(db, root):
     assert importing.waiting(db)[0].reason == "moved"
 
 
+def test_more_episodes_than_the_entry_has_stop_only_that_work(db, root):
+    load(db, root, mal(UNKNOWN))
+    importing.resolve(db, importing.waiting(db)[0].number, "link", key("Q2"))
+    more = mal(UNKNOWN.replace(">5<", ">13<").replace(">12<", ">13<"), COMPLETE)
+    for expected in ((1, 1, 0), (1, 0, 1)):  # the same file again leaves it waiting
+        done = load(db, root, more, "replace")
+        assert (done["pending"], done["add"], done["same"]) == expected
+        (waiting,) = importing.waiting(db)
+        assert waiting.reason == "too_many" and waiting.item.seen == 13
+        assert record(db, "Q2")[1] == 5
+    done = load(db, root, mal(UNKNOWN.replace(">5<", ">12<")))
+    assert done["update"] == 1 and record(db, "Q2")[:2] == ("dropped", 12)
+    assert not importing.waiting(db)
+
+
+def test_own_file_from_a_catalogue_with_more_episodes_does_not_stop(db, root):
+    library.change(db, key("Q2"), "save", "", state="watching", seen=3)
+    library.change(db, key("Q3"), "save", "", state="watching", seen=3)
+    exported = json.loads(exporting.export(db))
+    next(e for e in exported["entries"] if e["wikidata"] == "Q2")["seen"] = 30
+    with db:
+        db.execute("DELETE FROM tracking")
+    done = load(db, root, json.dumps(exported).encode())
+    assert (done["pending"], done["add"]) == (1, 1)
+
+
+def test_the_reason_does_not_change_when_the_file_comes_again(db, root):
+    data = mal(anime(1, "Nowhere"), anime(2, "Nowhere else"), anime(108, "Other name", episodes=0), COMPLETE)
+    load(db, root, data)
+    first = {w.item.external_id: w.reason for w in importing.waiting(db)}
+    assert first == {"1": "not_found", "2": "not_found", "108": "only_id"}
+    load(db, root, data)
+    assert {w.item.external_id: w.reason for w in importing.waiting(db)} == first
+
+
+def test_an_entry_chosen_for_one_work_is_not_given_to_another(db, root):
+    load(db, root, mal(UNKNOWN))
+    importing.resolve(db, importing.waiting(db)[0].number, "link", key("Q3"))
+    twin = anime(103, "Orbits II", episodes=9, seen=2, status="Watching")
+    done = load(db, root, mal(UNKNOWN, twin), "replace")
+    assert (done["same"], done["pending"], done["conflict"]) == (1, 1, 0)
+    assert importing.waiting(db)[0].reason == "several_for_one" and record(db, "Q3")[1] == 5
+
+
 # Taking the list out
 
 

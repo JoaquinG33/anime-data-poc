@@ -113,11 +113,15 @@ def plan(db: sqlite3.Connection, source: str, items: list[Item]) -> list[Step]:
     matcher = Matcher(db, source)
     before = {r["external_id"]: r for r in db.execute("SELECT * FROM imported WHERE source=?", (source,))}
     current = {r["id"]: r for r in db.execute("SELECT * FROM tracking")}
+    earlier = [before[i.external_id] for i in items if i.external_id in before]
+    decided = {r["entry_id"] for r in earlier if r["entry_id"] and r["status"] != IGNORED}
     steps = []
     for item, match in zip(items, matcher.find_all(items), strict=True):
         previous = before.get(item.external_id)
         if previous and previous["entry_id"] in matcher.entries:
             match = Match(previous["entry_id"], "chosen_before")  # what was decided once is not asked again
+        elif match.entry_id in decided:
+            match = Match(None, "several_for_one", (match.entry_id,))  # of another work of the file
         entry, now = matcher.entries.get(match.entry_id), current.get(match.entry_id)
         if now and any(now[k] != entry[k] for k in ("kind", "parent", "ordinal")):
             # The list keeps a record of another season under this entry. Only the viewer can untangle it.
@@ -126,25 +130,32 @@ def plan(db: sqlite3.Connection, source: str, items: list[Item]) -> list[Step]:
             # Chosen when the series was a single entry. Now it has seasons and the progress goes in one of them.
             match, entry = Match(None, "moved", (entry["id"],)), None
         step = Step(item, PENDING, match, entry, now, previous)
-        steps.append(replace(step, status=_status(step)))
+        step = replace(step, status=_status(step))
+        if step.status == PENDING and entry is not None and item.state:
+            step = replace(step, match=Match(entry["id"], "too_many"))
+        steps.append(step)
     return steps
 
 
 def _status(step: Step) -> str:
     item, previous, now = step.item, step.previous, step.current
-    unchanged = previous and Item.load(previous["item"]) == item
+    linked = previous and previous["status"] == "linked"
+    unchanged = linked and Item.load(previous["item"]) == item
     if previous and previous["status"] == IGNORED:
         return IGNORED
     if step.entry is None or not item.state:
         return PENDING
-    wanted = _values(adapt(item, step.entry)[0])
-    if now is None:
-        # Linked once and no longer in the list: the viewer removed it here.
-        return ADD if not previous or previous["status"] == PENDING else SAME if unchanged else CONFLICT
-    if wanted == tuple(now[k] for k in ("state", "seen", *library.DETAILS)):
+    wanted = adapt(item, step.entry)[0]
+    if now is not None and _values(wanted) == tuple(now[k] for k in ("state", "seen", *library.DETAILS)):
         return SAME
-    if unchanged and previous["applied"]:
-        return SAME  # edited here after an identical import
+    if unchanged and (now is None or previous["applied"]):
+        return SAME  # edited or removed here after an identical import
+    # Written or linked once and no longer in the list: the viewer removed it here.
+    removed = now is None and previous and (linked or previous["applied"])
+    if step.entry["episodes"] and wanted.seen > step.entry["episodes"]:
+        return SAME if removed else PENDING  # the list refuses it, and one work must not stop the others
+    if now is None:
+        return CONFLICT if removed else ADD
     return UPDATE if previous and previous["applied"] == now["revision"] else CONFLICT
 
 
@@ -175,8 +186,9 @@ def _apply(db: sqlite3.Connection, source: str, step: Step, policy: str) -> str:
     item, status, applied = step.item, step.status, None
     if status == PENDING:
         reason = step.match.reason if item.state else "unknown_state"
-        entry_id = step.entry["id"] if step.entry is not None and not item.state else None
-        _keep(db, source, item, "pending", reason, entry_id, None)
+        entry_id = step.entry["id"] if step.entry is not None else None
+        applied = step.previous["applied"] if step.previous else None  # a later file may still update it
+        _keep(db, source, item, "pending", reason, entry_id, applied)
         return PENDING
     if status == IGNORED:
         _keep(db, source, item, "ignored", "ignored", None, None)

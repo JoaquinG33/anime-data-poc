@@ -34,6 +34,7 @@
             {% if step.entry %}
               <p><a href="{{ url_for('entry', eid=step.entry.id) }}">{{ series[step.entry.parent] ~ ', temporada ' ~ step.entry.ordinal if step.entry.parent else step.entry.title }}</a></p>
               {% if step.status == 'conflict' %}<p class="muted">{% if step.current %}En tu lista: {{ said(step.current) }}{% else %}La quitaste de tu lista{% endif %}</p>{% endif %}
+              {% if step.status == 'pending' and step.item.state %}<p class="muted">{{ reasons[step.match.reason] }}</p>{% endif %}
             {% else %}<p class="muted">{{ reasons.get(step.match.reason if step.item.state else 'unknown_state', '') }}</p>{% endif %}
             {% for note in step.item.notes + adjusted %}<p class="remark">{{ adjustments[note] }}</p>{% endfor %}
           </div>

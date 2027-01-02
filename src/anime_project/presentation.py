@@ -69,6 +69,7 @@ REASONS = {
     "several": "Hay varias fichas posibles.",
     "several_for_one": "Varias obras del archivo corresponden a una misma ficha, por ejemplo dos mitades de una temporada.",
     "moved": "La ficha ya no describe la misma temporada.",
+    "too_many": "El archivo dice más episodios vistos de los que tiene la ficha.",
     "unknown_state": "El archivo no dice un estado conocido.",
 }
 ADJUSTMENTS = {

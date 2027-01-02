@@ -88,6 +88,7 @@ Hacen falta **dos señales independientes y ninguna contradicción**. Si no, dec
 | La persona cambió algo aquí | Se conserva lo suyo, salvo que elija «Usar los datos del archivo» |
 | La persona quitó la obra de su lista | No vuelve sola |
 | Ya se eligió la ficha una vez | Se recuerda en las siguientes importaciones |
+| El archivo dice más episodios vistos de los que tiene la ficha | Solo esa obra queda pendiente; las demás se importan |
 
 **Qué se guarda:** estado, episodios vistos, nota (décimas), fechas de inicio y fin con la precisión conocida y veces revista. Lo demás, como etiquetas o
 comentarios, se conserva con el registro original y se incluye al exportar si la obra sigue pendiente, aunque no se muestra. El nombre de la cuenta no se guarda.
@@ -106,7 +107,8 @@ invertidas no se copian. El valor original se conserva.
 | Archivo cortado o de otro tipo | Mensaje que dice qué pasa y qué hacer; no se guarda nada |
 | Envío desde otra web | Mismo control de origen y token que el resto de formularios |
 
-Una prueba altera 3.000 archivos al azar: cada uno se lee o se rechaza con explicación, sin ningún otro error.
+Una prueba altera 3.000 archivos al azar: cada uno se lee o se rechaza con explicación, sin ningún otro error. Otra encadena acciones al azar (añadir, marcar,
+deshacer, quitar, importar) y comprueba tras cada una que la lista dice lo esperado.
 
 ## Formato abierto de exportación
 
