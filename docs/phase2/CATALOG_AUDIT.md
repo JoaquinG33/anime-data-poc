@@ -16,7 +16,7 @@ Estado al 02-01-2027, sobre la copia de Wikidata de este equipo. Solo se publica
 |---|---:|---:|
 | Fichas visibles | 8.871 | 8.951 |
 | Temporadas identificadas | 1.303 | 1.376 |
-| De ellas, desde 2020 | 420 | 442 |
+| De ellas, estrenadas de 2020 a 2026 | 406 | 426 |
 | Segundas temporadas o posteriores | 862 | 909 |
 | Series con temporadas | 449 | 481 |
 | Estreno con día exacto | 6.970 | 7.073 |
