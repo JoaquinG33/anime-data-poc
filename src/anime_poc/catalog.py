@@ -160,7 +160,7 @@ def build_catalog(records: Records, path: Path, **options) -> dict:
             conn.executemany("INSERT INTO member VALUES (?,?,?,?)",
                              [(eid, p, i, records[p][i].url) for p, i in nodes])
             conn.executemany("INSERT INTO fact VALUES (?,?,?,?,?,?,?,?,?,?,?)", facts)
-            conn.executemany("INSERT INTO title_index VALUES (?,?)", [(t, eid) for t in titles if t])
+            conn.executemany("INSERT INTO title_index VALUES (?,?)", [(t, eid) for t in sorted(titles) if t])
             found = find_conflicts(rows)
             conflicts += len(found)
             conn.executemany("INSERT INTO conflict VALUES (?,?,?)", [(eid, n, d) for n, d in found])
