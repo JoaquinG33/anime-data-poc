@@ -1,0 +1,89 @@
+{
+ "seed": 20270102,
+ "results": [
+  {
+   "measure": "placement",
+   "half": "dev",
+   "hidden": "number",
+   "cases": 646,
+   "right": 578,
+   "wrong": 0,
+   "silent": 68,
+   "precision": 1.0,
+   "low": 0.9934,
+   "high": 1.0,
+   "answered": 0.8947
+  },
+  {
+   "measure": "placement",
+   "half": "dev",
+   "hidden": "both",
+   "cases": 646,
+   "right": 549,
+   "wrong": 0,
+   "silent": 97,
+   "precision": 1.0,
+   "low": 0.9931,
+   "high": 1.0,
+   "answered": 0.8498
+  },
+  {
+   "measure": "placement",
+   "half": "reserve",
+   "hidden": "number",
+   "cases": 688,
+   "right": 613,
+   "wrong": 0,
+   "silent": 75,
+   "precision": 1.0,
+   "low": 0.9938,
+   "high": 1.0,
+   "answered": 0.891
+  },
+  {
+   "measure": "placement",
+   "half": "reserve",
+   "hidden": "both",
+   "cases": 688,
+   "right": 538,
+   "wrong": 1,
+   "silent": 149,
+   "precision": 0.9981,
+   "low": 0.9896,
+   "high": 0.9997,
+   "answered": 0.7834
+  },
+  {
+   "measure": "misspelled_search",
+   "half": "dev",
+   "errors": 1,
+   "cases": 150,
+   "first_page": 150,
+   "without_results": 0
+  },
+  {
+   "measure": "misspelled_search",
+   "half": "dev",
+   "errors": 2,
+   "cases": 150,
+   "first_page": 143,
+   "without_results": 5
+  },
+  {
+   "measure": "misspelled_search",
+   "half": "reserve",
+   "errors": 1,
+   "cases": 150,
+   "first_page": 148,
+   "without_results": 1
+  },
+  {
+   "measure": "misspelled_search",
+   "half": "reserve",
+   "errors": 2,
+   "cases": 150,
+   "first_page": 146,
+   "without_results": 4
+  }
+ ]
+}

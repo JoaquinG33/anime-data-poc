@@ -1,0 +1,209 @@
+{
+  "fingerprint": "375238c9a68055455934514fcdcaec265ef1e2907fbec99c1c720df314f847f5",
+  "levels": {
+    "error": 0,
+    "warning": 53,
+    "candidate": 272
+  },
+  "findings": [
+    {
+      "level": "candidate",
+      "code": "fewer_than_declared",
+      "count": 11,
+      "effect": "medium",
+      "automatic": "no"
+    },
+    {
+      "level": "candidate",
+      "code": "long_run_without_seasons",
+      "count": 5,
+      "effect": "low",
+      "automatic": "no"
+    },
+    {
+      "level": "candidate",
+      "code": "numbering_gap",
+      "count": 17,
+      "effect": "high",
+      "automatic": "no"
+    },
+    {
+      "level": "candidate",
+      "code": "ordinal_from_title",
+      "count": 42,
+      "effect": "medium",
+      "automatic": "yes"
+    },
+    {
+      "level": "candidate",
+      "code": "ordinal_over_total",
+      "count": 12,
+      "effect": "low",
+      "automatic": "yes"
+    },
+    {
+      "level": "candidate",
+      "code": "relation_out_of_reach",
+      "count": 73,
+      "effect": "low",
+      "automatic": "no"
+    },
+    {
+      "level": "candidate",
+      "code": "same_title_other_kind",
+      "count": 7,
+      "effect": "medium",
+      "automatic": "no"
+    },
+    {
+      "level": "candidate",
+      "code": "same_title_undated",
+      "count": 17,
+      "effect": "medium",
+      "automatic": "no"
+    },
+    {
+      "level": "candidate",
+      "code": "sequel_as_work",
+      "count": 38,
+      "effect": "medium",
+      "automatic": "no"
+    },
+    {
+      "level": "candidate",
+      "code": "series_end_outdated",
+      "count": 16,
+      "effect": "low",
+      "automatic": "yes"
+    },
+    {
+      "level": "candidate",
+      "code": "series_episodes_outdated",
+      "count": 19,
+      "effect": "low",
+      "automatic": "yes"
+    },
+    {
+      "level": "candidate",
+      "code": "series_from_title",
+      "count": 9,
+      "effect": "medium",
+      "automatic": "yes"
+    },
+    {
+      "level": "candidate",
+      "code": "twin_season",
+      "count": 6,
+      "effect": "low",
+      "automatic": "yes"
+    },
+    {
+      "level": "warning",
+      "code": "episode_count",
+      "count": 5,
+      "effect": "medium",
+      "automatic": "no"
+    },
+    {
+      "level": "warning",
+      "code": "fast_broadcast",
+      "count": 15,
+      "effect": "low",
+      "automatic": "partial"
+    },
+    {
+      "level": "warning",
+      "code": "number_against_title",
+      "count": 2,
+      "effect": "high",
+      "automatic": "no"
+    },
+    {
+      "level": "warning",
+      "code": "relation_cycle",
+      "count": 1,
+      "effect": "low",
+      "automatic": "no"
+    },
+    {
+      "level": "warning",
+      "code": "same_title_date",
+      "count": 7,
+      "effect": "high",
+      "automatic": "no"
+    },
+    {
+      "level": "warning",
+      "code": "season_after_end",
+      "count": 9,
+      "effect": "low",
+      "automatic": "no"
+    },
+    {
+      "level": "warning",
+      "code": "season_episode_sum",
+      "count": 4,
+      "effect": "low",
+      "automatic": "no"
+    },
+    {
+      "level": "warning",
+      "code": "sequel_before",
+      "count": 10,
+      "effect": "low",
+      "automatic": "no"
+    }
+  ],
+  "hidden": [
+    {
+      "reason": "duplicate_ordinal",
+      "count": 12,
+      "effect": "high"
+    },
+    {
+      "reason": "duplicate_season",
+      "count": 6,
+      "effect": "low"
+    },
+    {
+      "reason": "hybrid",
+      "count": 209,
+      "effect": "high"
+    },
+    {
+      "reason": "missing_format",
+      "count": 76,
+      "effect": "medium"
+    },
+    {
+      "reason": "missing_parent",
+      "count": 28,
+      "effect": "medium"
+    },
+    {
+      "reason": "multiple_parents",
+      "count": 12,
+      "effect": "medium"
+    },
+    {
+      "reason": "out_of_scope",
+      "count": 36,
+      "effect": "none"
+    },
+    {
+      "reason": "reversed_dates",
+      "count": 2,
+      "effect": "medium"
+    },
+    {
+      "reason": "unavailable_parent",
+      "count": 41,
+      "effect": "medium"
+    },
+    {
+      "reason": "uncertain_ordinal",
+      "count": 28,
+      "effect": "high"
+    }
+  ]
+}

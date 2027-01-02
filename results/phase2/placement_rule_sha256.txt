@@ -1,0 +1,3 @@
+# Season placement rule, frozen on 2027-01-02 before opening the reserve half. LF line endings.
+# Threshold written beforehand: precision >= 98 %, lower bound >= 95 %, and no existing place changed.
+7fc04944bfe65d49520ffe2c396d4ed91b89093da66426818217607799791ae0  src/anime_project/placement.py
