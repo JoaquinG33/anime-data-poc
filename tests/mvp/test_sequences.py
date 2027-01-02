@@ -9,7 +9,7 @@ import pytest
 from test_transfer import anime, key, linked_template, mal, record, root  # noqa: F401
 
 from anime_project import library
-from anime_project.transfer import importing
+from anime_project.transfer import formats, importing
 from anime_project.web import create_app
 
 TOTALS = {"Q2": 12, "Q3": 9, "Q4": None, "Q5": None, "Q7": 3, "Q8": 24, "Q9": 10}
@@ -109,7 +109,7 @@ class Viewer:
             wanted := (*settled(STATUSES[status], seen, 24), 70, None, None, 0), (status, seen)
         )
         with closing(library.connect(self.root)) as db:
-            importing.save_draft(db, importing.formats.read(content))
+            importing.save_draft(db, formats.read(content))
             draft = importing.load_draft(db)
             assert [s.status for s in draft.steps] == [expected]
             done = importing.confirm(db, self.root, draft.token)
@@ -123,10 +123,10 @@ class Viewer:
     def expected(self, wanted, item):
         here, before = self.model.get("Q8"), self.status
         removed = here is None and (before == "linked" or self.written)
-        if here == wanted or before == "linked" and item == self.file and (removed or self.written):
+        if here == wanted:
             return "same"
         if wanted[1] > 24:
-            return "same" if removed else "pending"
+            return "pending"
         if here is None:
             return "conflict" if removed else "add"
         return "update" if self.ours else "conflict"

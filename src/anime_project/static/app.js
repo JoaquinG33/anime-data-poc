@@ -17,7 +17,7 @@ if (tracker) {
   const reflectCount = () => {
     if (seen.validity.valid) {
       if (total && seen.valueAsNumber === total) state.value = "completed";
-      else if (state.value === "completed") state.value = "watching";
+      else if (total && state.value === "completed") state.value = "watching";
       else if (state.value === "planned" && seen.valueAsNumber > 0) state.value = "watching";
     }
     updateControls();

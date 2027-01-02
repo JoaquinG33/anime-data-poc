@@ -100,15 +100,21 @@ def post_action(client, html, action):
 def post_file(client):
     """Import an invented list. What nobody can identify must survive the restart."""
     headers = {"Origin": str(client.base_url).rstrip("/")}
-    row = "<series_animedb_id>999999</series_animedb_id><series_title>An invented work</series_title><my_status>Watching</my_status>"
+    rows = "".join(
+        f"<anime><series_animedb_id>{999000 + n}</series_animedb_id><series_title>An invented work {n}</series_title>"
+        "<my_status>Watching</my_status></anime>"
+        for n in range(400)
+    )
     token = re.search(r'name="csrf" value="([^"]+)"', client.get("/import").text)[1]
-    file = {"file": ("animelist.xml.gz", gzip.compress(f"<myanimelist><anime>{row}</anime></myanimelist>".encode()))}
+    content = gzip.compress(f"<myanimelist>{rows}</myanimelist>".encode(), 0)
+    assert len(content) > 50_000, "larger than the limit of the other forms"
+    file = {"file": ("animelist.xml.gz", content)}
     sent = client.post("/import", data={"csrf": token}, files=file, headers=headers, follow_redirects=True)
     assert "Todavía no se ha guardado nada" in sent.text
-    draft = re.search(r'name="token" value="(\w+)"', sent.text)[1]
+    draft = re.search(r'name="token" value="([^"]+)"', sent.text)[1]
     fields = {"csrf": token, "token": draft, "policy": "keep", "action": "confirm"}
     done = client.post("/import/confirm", data=fields, headers=headers, follow_redirects=True)
-    assert "1 por identificar" in done.text
+    assert "400 por identificar" in done.text
 
 
 def main():
@@ -144,7 +150,7 @@ def main():
             assert "1 ep." in client.get("/list").text or "1 /" in client.get("/list").text
             assert "An invented work" in client.get("/import/pending").text
             mine = client.get("/export").json()
-            assert len(mine["entries"]) == 1 and len(mine["unresolved"]) == 1
+            assert len(mine["entries"]) == 1 and len(mine["unresolved"]) == 400
         print(
             f"Reinicio, reconstrucción y progreso correctos. {checked['visible']} fichas. {checked['fingerprint']}"
         )

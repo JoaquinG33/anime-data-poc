@@ -451,3 +451,68 @@ def test_import_refuses_bad_files_foreign_requests_and_large_uploads(client):
         "/import/pending?show=x",
     ):
         assert client.get(path).status_code in (200, 303)
+
+
+def test_lists_of_a_normal_size_arrive_whole(client):
+    """Over HTTP, with files larger than the limit of the other forms."""
+    rows = [(n, f"Invented work number {n}", "TV", 12, 3, "Watching") for n in range(1, 2001)]
+    for content in (listing(*rows[:60]), listing(*rows), gzip.compress(listing(*rows), 0)):
+        reply = send(client, content)
+        assert reply.status_code == 303, len(content)
+    preview = client.get(reply.location).text
+    assert "2.000 obras" in preview
+    client.post("/import/confirm", data={**hidden(preview), "action": "confirm"})
+    exported = client.get("/export").data
+    assert len(exported) > 100_000
+    again = send(client, exported, "mine.json")
+    assert again.status_code == 303 and "2.000 sin identificar" in client.get(again.location).text
+
+
+def test_undoing_a_removal_never_moves_the_progress_to_another_season(client, small_release):
+    client.post(f"/list/{entry_id('Q2')}", data=form(client, seen="7"))
+    with closing(library.connect(small_release)) as db, db:
+        db.execute("UPDATE tracking SET ordinal=8")  # the record is of a season that is no longer that one
+        revision = db.execute("SELECT revision FROM tracking").fetchone()[0]
+    token = hidden(client.get("/import").text)["csrf"]
+    data = {"csrf": token, "action": "remove", "confirm": "yes", "revision": revision}
+    removed = client.post(f"/list/{entry_id('Q2')}", data=data, follow_redirects=True)
+    assert removed.status_code == 200 and "Deshacer" not in removed.text
+
+
+def test_an_edit_after_the_preview_is_not_overwritten(client):
+    client.post(f"/list/{entry_id('Q3')}", data=form(client, "Q3", seen="2"))
+    preview = client.get(send(client, listing(ROWS[0])).location)
+    client.post(f"/list/{entry_id('Q3')}", data=form(client, "Q3", seen="9", state="completed", score="9"))
+    data = {**hidden(preview.text), "action": "confirm", "policy": "replace"}
+    refused = client.post("/import/confirm", data=data)
+    assert refused.status_code == 409 and 'href="/import/preview"' in refused.text
+    assert "9 / 9 ep." in client.get("/list").text
+    preview = client.get("/import/preview")
+    client.post("/import/confirm", data={**hidden(preview.text), "action": "confirm", "policy": "replace"})
+    assert "4 / 9 ep." in client.get("/list").text
+
+
+def test_a_season_outside_the_filters_is_not_called_unknown(client):
+    unknown = "no está identificada"
+    assert unknown in client.get("/?q=orbitas+t7").text
+    filtered = client.get("/?q=orbitas+t2&year=2022").text
+    assert unknown not in filtered and "La temporada 2 no cumple estos filtros" in filtered
+    client.post(f"/list/{entry_id('Q2')}", data=form(client))
+    mine = client.get("/list?q=orbitas+t2").text
+    assert unknown not in mine and "La temporada 2 no está en tu lista" in mine
+
+
+def test_an_unknown_state_is_asked_and_never_chosen_for_the_viewer(client):
+    preview = client.get(send(client, listing((9, "Orbits II", "TV", 9, 4, "Rewatching"))).location)
+    client.post("/import/confirm", data={**hidden(preview.text), "action": "confirm"})
+    number = re.search(r'href="(/import/pending/\d+)"', client.get("/import/pending").text)[1]
+    page = client.get(number + "?q=orbits").text
+    select = page.split('name="state"', 1)[1].split("</select>", 1)[0]
+    assert '<option value="">Elige un estado</option>' in select and "selected" not in select
+    assert "required" in select.split(">", 1)[0]
+
+
+def test_numbers_beyond_the_database_are_not_an_error(client):
+    huge = f"/import/pending/{10**30}"
+    assert client.get(huge).status_code == 404
+    assert client.post(huge, data={"csrf": hidden(client.get("/import").text)["csrf"]}).status_code == 404

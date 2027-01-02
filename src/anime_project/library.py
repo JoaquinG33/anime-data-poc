@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import secrets
 import sqlite3
-from contextlib import closing
+from contextlib import closing, suppress
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -74,7 +74,9 @@ def initialize(root: Path) -> None:
         raise UnsafeUpdate("Falta el catálogo. Ejecuta python -m anime_project prepare.")
     with closing(audit.read_only(slot / "catalog.sqlite")) as catalog:
         audit.edition_info(catalog)
-    path = root / "library.sqlite"
+    path, fresh = root / "library.sqlite", root / "library.restoring"
+    if not path.exists() and fresh.exists():
+        fresh.replace(path)  # a restore stopped between its two last steps
     if path.exists():
         version = _check(path)
         if version > VERSION:
@@ -84,15 +86,24 @@ def initialize(root: Path) -> None:
         _migrate(db)
 
 
-def _check(path: Path) -> int:
-    """Never write over a damaged list: say where the copies are."""
+DAMAGED = "Tu lista está dañada y no se ha tocado. Recupera una copia con restore-list."
+
+
+def _check(path: Path, problem: str = DAMAGED) -> int:
+    """Never write over a damaged list: say where the copies are.
+
+    It opens to write because only then can SQLite undo what a crash left halfway. A list in that state is not damaged.
+    """
     try:
-        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=rw", uri=True)) as db:
             if db.execute("PRAGMA quick_check").fetchone()[0] == "ok":
                 return db.execute("PRAGMA user_version").fetchone()[0]
+    except sqlite3.OperationalError as exc:
+        if exc.sqlite_errorcode in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+            raise
     except sqlite3.DatabaseError:
         pass
-    raise UnsafeUpdate("Tu lista está dañada y no se ha tocado. Recupera una copia con restore-list.")
+    raise UnsafeUpdate(problem)
 
 
 def _migrate(db: sqlite3.Connection) -> None:
@@ -116,8 +127,8 @@ def _migrate(db: sqlite3.Connection) -> None:
         raise
 
 
-def backup(root: Path, *, daily: bool = False) -> Path | None:
-    """A verified copy of the viewer's list, the only data that nobody can download again. The last ones are kept."""
+def backup(root: Path, *, daily: bool = False, reason: str = "") -> Path | None:
+    """A copy of the viewer's list, the only data that nobody can download again. The last ones of each reason are kept."""
     path, folder = root / "library.sqlite", root / "backups"
     now = datetime.now(UTC)
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
@@ -126,25 +137,32 @@ def backup(root: Path, *, daily: bool = False) -> Path | None:
         ):
             return None
         folder.mkdir(exist_ok=True)
-        if daily and any(folder.glob(f"library-{now:%Y%m%d}-*.sqlite")):
+        if daily and not all(map(_reason, folder.glob(f"library-{now:%Y%m%d}-*.sqlite"))):
             return None
-        target = folder / f"library-{now:%Y%m%d-%H%M%S-%f}.sqlite"
+        target = folder / f"library-{now:%Y%m%d-%H%M%S-%f}{reason and '-' + reason}.sqlite"
         partial = target.with_suffix(".partial")
         with closing(sqlite3.connect(partial)) as copy:
             db.backup(copy)
         partial.replace(target)
-    for old in sorted(folder.glob("library-*.sqlite"))[:-BACKUPS]:
+    # A day with many imports must not push out the copies of other days.
+    alike = [c for c in sorted(folder.glob("library-*.sqlite")) if reason == _reason(c)]
+    for old in alike[:-BACKUPS]:
         old.unlink(missing_ok=True)
     return target
 
 
+def _reason(copy: Path) -> str:
+    return "".join(copy.stem.split("-")[4:])
+
+
 def copies(root: Path) -> list[dict]:
+    """Newest first. A copy that cannot be read has no number of works, and the others are still shown."""
     found = []
     for path in sorted((root / "backups").glob("library-*.sqlite"), reverse=True):
-        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-            found.append(
-                {"name": path.name, "works": db.execute("SELECT count(*) FROM tracking").fetchone()[0]}
-            )
+        works = None
+        with suppress(sqlite3.DatabaseError), closing(sqlite3.connect(path)) as db:
+            works = db.execute("SELECT count(*) FROM tracking").fetchone()[0]
+        found.append({"name": path.name, "works": works})
     return found
 
 
@@ -156,8 +174,11 @@ def restore(root: Path, name: str | None = None) -> tuple[Path, Path | None]:
         raise UnsafeUpdate(
             "No hay ninguna copia de tu lista con ese nombre." if name else "No hay copias de tu lista."
         )
-    _check(chosen)
+    _check(chosen, "Esa copia está dañada. Elige otra.")
     path, aside = root / "library.sqlite", None
+    if path.exists():
+        with suppress(UnsafeUpdate):
+            _check(path)  # finish what a crash left halfway, so that what is set aside is whole
     journals = [Path(f"{path}{end}") for end in ("-journal", "-wal", "-shm")]
     fresh = root / "library.restoring"
     with closing(sqlite3.connect(chosen)) as db, closing(sqlite3.connect(fresh)) as copy:

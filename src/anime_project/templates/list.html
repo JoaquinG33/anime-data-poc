@@ -136,7 +136,8 @@
       </section>
     {% endif %}
     {% if results.missing_season %}
-      <p class="aside-line">La temporada {{ results.missing_season }} no está identificada en esta copia. Estas son las fichas de la serie.</p>
+      <p class="aside-line">La temporada {{ results.missing_season }}
+        {{- ' no está identificada en esta copia.' if not results.season_exists else ' no cumple estos filtros.' if filters.year or filters.kind or filters.quarter or filters.state else ' no está en tu lista.' }} Estas son las fichas de la serie.</p>
     {% endif %}
     {% if results.match == 'words' %}
       <p class="aside-line">Nadie usa ese título exacto. Estas fichas contienen todas las palabras.</p>

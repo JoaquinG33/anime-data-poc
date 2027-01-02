@@ -116,11 +116,11 @@
   </li>
 {% endmacro %}
 
-{% macro select(name, label, options, chosen, default=None) %}
+{% macro select(name, label, options, chosen, default=None, required=False) %}
   <div class="field">
     <label for="{{ name }}">{{ label }}</label>
     <div class="select-wrap">
-      <select id="{{ name }}" name="{{ name }}">
+      <select id="{{ name }}" name="{{ name }}"{% if required %} required{% endif %}>
         {% if default is not none %}<option value="">{{ default }}</option>{% endif %}
         {% for key, text in options %}<option value="{{ key }}"{% if key == chosen %} selected{% endif %}>{{ text }}</option>{% endfor %}
       </select>

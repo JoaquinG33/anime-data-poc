@@ -63,6 +63,8 @@ def examples(path):
             "unknown": "SELECT id FROM entry WHERE kind='season' AND episodes IS NULL ORDER BY id",
             "conflict": "SELECT id FROM caution WHERE level='warning' ORDER BY id",
             "film": "SELECT id FROM entry WHERE kind='movie' AND studio IS NOT NULL ORDER BY id",
+            "number": f"""SELECT value FROM fact WHERE entity_id='{ids["second"]}' AND name='external_id'
+               AND qualifier='myanimelist' ORDER BY value""",
             "seasons": """SELECT parent FROM entry WHERE parent IS NOT NULL GROUP BY parent
                ORDER BY count(*) DESC, parent""",
             "franchise": """SELECT a.entity_id FROM fact a JOIN fact b ON a.value=b.value
@@ -355,8 +357,14 @@ def transfer(page, info, review):
     page.locator(".upload button").click()
     expect(page.locator("#problem")).to_contain_text("incompleto")
     review.inspect(page, "import-error")
+    # As large as the list of somebody who has watched anime for years.
+    many = [(999100000 + n, f"An invented work, number {n}", "TV", 12, 3, "Watching", 7) for n in range(1500)]
+    page.locator("#file").set_input_files({**file, "buffer": listing(*many)})
+    page.locator(".upload button").click()
+    expect(page.locator(".lead")).to_contain_text("1.500 obras")
+    page.goto("/import")
     rows = [
-        (999000001, info["alias"] + " Season 2", "TV", info["more"] or 0, 1, "Watching", 8),
+        (info["number"] or 999000001, info["alias"] + " Season 2", "TV", info["more"] or 0, 1, "Watching", 8),
         (
             999000002,
             "An invented work with a very long name that no catalogue has " * 3,
@@ -437,6 +445,13 @@ def extra_views(page, info, review):
     expect(page.locator(".result").first).to_be_visible()
     page.goto("/anime/" + info["long"])
     review.inspect(page, "long")
+    if info["unknown"]:
+        # Without a known total, the count does not change what the viewer chose.
+        page.goto("/anime/" + info["unknown"])
+        edit(page)
+        page.locator("#state").select_option("completed")
+        page.locator("#seen").fill("5")
+        expect(page.locator("#state")).to_have_value("completed")
     if info["conflict"]:
         page.goto("/anime/" + info["conflict"])
         expect(page.locator("aside.warning")).to_be_visible()

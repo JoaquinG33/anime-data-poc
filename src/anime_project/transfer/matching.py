@@ -1,7 +1,8 @@
 """Which entry is each work of the file? Two independent signs and no contradiction, or it stays pending.
 
 Signs: the identifier that Wikidata gives for that site, an identical title and the number of episodes. The identifier alone is not
-enough: in the source it may belong to another work or to a record that groups several seasons. Season numbers are read with
+enough: in the source it may belong to another work or to a record that groups several seasons. And when the entry has another
+identifier of the same site, equal titles and episodes are not enough either: remakes share both. Season numbers are read with
 the engine of PoC 2.1 (``names.parse``); nothing of the catalogue is changed.
 """
 
@@ -48,6 +49,7 @@ class Matcher:
             if r["parent"]:
                 self.children[r["parent"]][r["ordinal"]] = r["id"]
         self.external: dict[str, set[str]] = defaultdict(set)
+        self.numbers: dict[str, set[str]] = defaultdict(set)
         self.titles: dict[str, set[str]] = defaultdict(set)
         self.keys: dict[str, set[str]] = defaultdict(set)
         self.sounds: dict[str, set[str]] = defaultdict(set)
@@ -57,6 +59,7 @@ class Matcher:
             if f["name"] == "external_id":
                 if f["qualifier"] == source:
                     self.external[f["value"]].add(f["entity_id"])
+                    self.numbers[f["entity_id"]].add(f["value"])
             elif key := title_key(f["value"]):
                 self.titles[key].add(f["entity_id"])
                 self.keys[f["entity_id"]].add(key)
@@ -133,8 +136,19 @@ class Matcher:
             or (item.episodes and e["episodes"] and item.episodes != e["episodes"])
             or (name.half and name.half > 1)
             or (name.season and e["ordinal"] and name.season != e["ordinal"])
+            or (
+                (name.season or 1) > 1
+                and not e["ordinal"]
+                and title_key(item.title) not in self.keys[entry_id]
+            )
             or (e["episodes"] and item.seen > e["episodes"])
+            or ((known := self._known(e)) and item.external_id not in known)
         )
+
+    def _known(self, e: sqlite3.Row) -> set[str]:
+        """Identifiers of that site for this entry. On a series, the source writes the one of its first season."""
+        own = self.numbers.get(e["id"], set())
+        return own or (self.numbers.get(e["parent"], set()) if e["ordinal"] == 1 else set())
 
     def _same_count(self, item: Item, entry_id: str) -> bool:
         """One episode is what every film has: it proves nothing."""

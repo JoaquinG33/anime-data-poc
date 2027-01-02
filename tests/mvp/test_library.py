@@ -1,7 +1,10 @@
 """The viewer's own database: new columns, copies, recovery and rules of a record. Always on a temporary folder."""
 
 import sqlite3
+import subprocess
+import sys
 from contextlib import closing
+from pathlib import Path
 
 import pytest
 
@@ -199,3 +202,84 @@ def test_list_commands_show_restore_and_export(old_list, monkeypatch, capsys, tm
     assert cli.main(["export", str(target)]) == 1, "never over an existing file"
     assert cli.main(["restore-list", copy["name"]]) == 0
     assert cli.main(["restore-list", "missing"]) == 1
+
+
+CRASH = """
+import os, sqlite3, sys
+db = sqlite3.connect(sys.argv[1], isolation_level=None)
+db.execute("PRAGMA cache_size=1")
+db.execute("BEGIN IMMEDIATE")
+db.execute("UPDATE tracking SET title=hex(randomblob(30000)), seen=0")
+os._exit(1)
+"""
+
+
+def crash_while_writing(path):
+    """A process that stops in the middle of a transaction, with part of it already in the file."""
+    subprocess.run([sys.executable, "-c", CRASH, str(path)], check=False)
+    journal = path.with_name(path.name + "-journal")
+    assert journal.exists() and journal.stat().st_size > 512
+    readonly = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+    with closing(readonly), pytest.raises(sqlite3.OperationalError):
+        readonly.execute("SELECT count(*) FROM tracking").fetchone()
+
+
+def test_a_crash_while_writing_is_recovered_on_the_next_start(old_list):
+    library.initialize(old_list)
+    before = rows(old_list)
+    crash_while_writing(old_list / "library.sqlite")
+    library.initialize(old_list)
+    assert rows(old_list) == before
+
+
+def test_restoring_after_a_crash_keeps_both_lists_whole(old_list):
+    library.initialize(old_list)
+    (copy,) = library.copies(old_list)
+    with closing(library.connect(old_list)) as db:
+        change(db, key("Q3"), "advance", "rev")
+    crash_while_writing(old_list / "library.sqlite")
+    _, aside = library.restore(old_list, copy["name"])
+    assert {r["id"]: r["seen"] for r in rows(old_list)}[key("Q3")] == 4
+    assert {r["id"]: r["seen"] for r in rows(old_list, aside.name)}[key("Q3")] == 5
+
+
+def test_a_restore_that_stopped_halfway_is_finished_on_the_next_start(old_list, monkeypatch):
+    library.initialize(old_list)
+    (copy,) = library.copies(old_list)
+    real = Path.replace
+
+    def stop(self, target):
+        if self.name == "library.restoring":
+            raise KeyboardInterrupt
+        return real(self, target)
+
+    monkeypatch.setattr(Path, "replace", stop)
+    with pytest.raises(KeyboardInterrupt):
+        library.restore(old_list, copy["name"])
+    monkeypatch.setattr(Path, "replace", real)
+    library.initialize(old_list)
+    assert len(rows(old_list)) == 3
+
+
+def test_one_damaged_copy_does_not_hide_the_others(old_list):
+    library.initialize(old_list)
+    (good,) = library.copies(old_list)
+    bad = old_list / "backups" / "library-20270101-000000-000000.sqlite"
+    bad.write_bytes(b"not a database, but long enough to look like one" * 30)
+    assert library.copies(old_list) == [good, {"name": bad.name, "works": None}]
+    before = rows(old_list)
+    with pytest.raises(UnsafeUpdate, match="Esa copia está dañada"):
+        library.restore(old_list, bad.name)
+    assert rows(old_list) == before
+
+
+def test_many_imports_do_not_push_out_the_daily_copies(old_list):
+    library.initialize(old_list)
+    (daily,) = library.copies(old_list)
+    for _ in range(library.BACKUPS + 3):
+        library.backup(old_list, reason="import")
+    names = [c["name"] for c in library.copies(old_list)]
+    assert daily["name"] in names and len(names) == library.BACKUPS + 1
+    (old_list / "backups" / daily["name"]).unlink()
+    library.initialize(old_list)
+    assert len(library.copies(old_list)) == library.BACKUPS + 1, "an import is not the copy of the day"

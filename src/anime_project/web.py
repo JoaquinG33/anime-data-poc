@@ -48,6 +48,7 @@ MESSAGES = {
 }
 UPLOAD = formats.MAX_FILE + 64 * 1024  # the file and the fields around it
 PAGE_STEPS = 50
+SCOPE = ("source_id", "kind", "parent", "ordinal")
 
 
 def _filters(is_list: bool) -> Filters:
@@ -158,7 +159,8 @@ def create_app(root: Path) -> Flask:
             if request.mimetype != ("multipart/form-data" if upload else "application/x-www-form-urlencoded"):
                 abort(400)
             if upload:
-                request.max_content_length = UPLOAD
+                # The second limit counts each piece of a file too, not only the fields of the form.
+                request.max_content_length = request.max_form_memory_size = UPLOAD
             token = request.form.get("csrf", "")
             if not token.isascii() or not token or not secrets.compare_digest(token, session.get("csrf", "")):
                 abort(403)
@@ -304,7 +306,9 @@ def create_app(root: Path) -> Flask:
             code = 409 if isinstance(exc, library.StaleProgress) else 400
             return render_template("error.html", message=str(exc), status=code, back=target), code
         page = "entry" if on_detail else "home" if on_home else "results"
-        gone = after is None and queries.get_entry(g.db, eid) is None  # nothing in the catalogue to put back
+        # Nothing to put back if the entry is gone, or if now it describes another season.
+        now = queries.get_entry(g.db, eid) if after is None else None
+        gone = after is None and (now is None or any(now[k] != before[k] for k in SCOPE))
         undo = (
             None if data.get("undo") or gone else {**_undo(before, after), "return_page": page, "undo": "yes"}
         )
@@ -386,9 +390,8 @@ def create_app(root: Path) -> Flask:
                 g.db, root, request.form.get("token", ""), request.form.get("policy", "")
             )
         except library.InvalidProgress as exc:
-            return refuse(
-                str(exc), 409 if isinstance(exc, library.StaleProgress) else 400, url_for("import_start")
-            )
+            code = 409 if isinstance(exc, library.StaleProgress) else 400
+            return refuse(str(exc), code, url_for("import_preview"))
         flash({"text": presentation.imported(done)})
         return redirect(url_for("import_pending" if done[importing.PENDING] else "watchlist"), code=303)
 
@@ -415,7 +418,7 @@ def create_app(root: Path) -> Flask:
 
     @app.get("/import/pending/<int:number>")
     def import_record(number):
-        record = importing.get_waiting(g.db, number)
+        record = importing.get_waiting(g.db, _row(number))
         if record is None:
             flash({"text": "Esa obra ya estaba resuelta."})
             return redirect(url_for("import_pending"), code=303)
@@ -438,7 +441,7 @@ def create_app(root: Path) -> Flask:
         data = request.form
         try:
             done = importing.resolve(
-                g.db, number, data.get("action", ""), data.get("entry", ""), data.get("state", "")
+                g.db, _row(number), data.get("action", ""), data.get("entry", ""), data.get("state", "")
             )
         except library.InvalidProgress as exc:
             code = 409 if isinstance(exc, library.StaleProgress) else 400
@@ -451,6 +454,11 @@ def create_app(root: Path) -> Flask:
 
 def _number(text: str | None) -> int:
     return int(text) if text and re.fullmatch("[0-9]{1,6}", text) else 0
+
+
+def _row(number: int) -> int:
+    """SQLite has no larger numbers than this."""
+    return number if number < 2**63 else abort(404)
 
 
 def _page() -> int:

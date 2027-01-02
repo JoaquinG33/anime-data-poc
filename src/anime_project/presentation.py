@@ -71,6 +71,7 @@ REASONS = {
     "moved": "La ficha ya no describe la misma temporada.",
     "too_many": "El archivo dice más episodios vistos de los que tiene la ficha.",
     "unknown_state": "El archivo no dice un estado conocido.",
+    "waiting_before": "Ya estaba sin identificar en la lista que exportaste.",
 }
 ADJUSTMENTS = {
     "planned_with_episodes": "Por ver con episodios vistos: se guarda En pausa.",

@@ -6,18 +6,17 @@ A record that the viewer changed or removed by hand is never touched unless they
 
 from __future__ import annotations
 
+import hashlib
 import json
 import secrets
 import sqlite3
 from collections import Counter
-from contextlib import closing
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
 from .. import library
 from ..library import InvalidProgress, StaleProgress
-from . import formats
 from .formats import Item, Listing, Unresolved
 from .matching import Match, Matcher
 
@@ -59,15 +58,12 @@ def _packed(listing: Listing) -> str:
     return json.dumps({"items": [i.dump() for i in listing.items], "unresolved": waiting}, ensure_ascii=False)
 
 
-def save_draft(db: sqlite3.Connection, listing: Listing) -> str:
+def save_draft(db: sqlite3.Connection, listing: Listing) -> None:
     """One draft at a time: the last file. It waits in the viewer's database until they confirm or cancel."""
-    token = secrets.token_hex(16)
+    values = (secrets.token_hex(16), listing.source, _packed(listing), _now())
     with db:
         db.execute("DELETE FROM import_draft")
-        db.execute(
-            "INSERT INTO import_draft VALUES (1,?,?,?,?)", (token, listing.source, _packed(listing), _now())
-        )
-    return token
+        db.execute("INSERT INTO import_draft VALUES (1,?,?,?,?)", values)
 
 
 def discard(db: sqlite3.Connection) -> None:
@@ -82,7 +78,18 @@ def load_draft(db: sqlite3.Connection) -> Draft | None:
     content = json.loads(row["items"])
     items = [Item.load(text) for text in content["items"]]
     waiting = [Unresolved(source, status, Item.load(text)) for source, status, text in content["unresolved"]]
-    return Draft(row["token"], row["source"], row["created_at"], plan(db, row["source"], items), waiting)
+    steps = plan(db, row["source"], items)
+    return Draft(f"{row['token']}-{_seen(db, steps)}", row["source"], row["created_at"], steps, waiting)
+
+
+def _seen(db: sqlite3.Connection, steps: list[Step]) -> str:
+    """What the viewer saw: if the list or the catalogue change after the preview, it is not the same decision."""
+    shown = [
+        (s.status, s.entry["id"] if s.entry else None, s.current["revision"] if s.current else None)
+        for s in steps
+    ]
+    edition = db.execute("SELECT fingerprint FROM edition").fetchone()[0]
+    return hashlib.sha256(json.dumps([edition, shown]).encode()).hexdigest()[:16]
 
 
 def adapt(item: Item, entry: sqlite3.Row) -> tuple[Item, tuple[str, ...]]:
@@ -139,8 +146,6 @@ def plan(db: sqlite3.Connection, source: str, items: list[Item]) -> list[Step]:
 
 def _status(step: Step) -> str:
     item, previous, now = step.item, step.previous, step.current
-    linked = previous and previous["status"] == "linked"
-    unchanged = linked and Item.load(previous["item"]) == item
     if previous and previous["status"] == IGNORED:
         return IGNORED
     if step.entry is None or not item.state:
@@ -148,14 +153,11 @@ def _status(step: Step) -> str:
     wanted = adapt(item, step.entry)[0]
     if now is not None and _values(wanted) == tuple(now[k] for k in ("state", "seen", *library.DETAILS)):
         return SAME
-    if unchanged and (now is None or previous["applied"]):
-        return SAME  # edited or removed here after an identical import
-    # Written or linked once and no longer in the list: the viewer removed it here.
-    removed = now is None and previous and (linked or previous["applied"])
     if step.entry["episodes"] and wanted.seen > step.entry["episodes"]:
-        return SAME if removed else PENDING  # the list refuses it, and one work must not stop the others
+        return PENDING  # the list refuses it, and one work must not stop the others
     if now is None:
-        return CONFLICT if removed else ADD
+        # Linked or written once and no longer in the list: the viewer removed it here.
+        return CONFLICT if previous and (previous["status"] == "linked" or previous["applied"]) else ADD
     return UPDATE if previous and previous["applied"] == now["revision"] else CONFLICT
 
 
@@ -163,12 +165,16 @@ def confirm(db: sqlite3.Connection, root: Path, token: str, policy: str = KEEP) 
     """Apply the draft that the viewer has seen. A second click finds no draft and changes nothing."""
     if policy not in (KEEP, REPLACE):
         raise InvalidProgress("Elige qué hacer con las obras que ya tenías.")
-    library.backup(root)
     with db:
         db.execute("BEGIN IMMEDIATE")
         draft = load_draft(db)
-        if draft is None or draft.token != token:
+        if draft is None or draft.token.split("-")[0] != token.split("-")[0]:
             raise StaleProgress("Esa vista previa ya no está disponible. Elige el archivo de nuevo.")
+        if draft.token != token:
+            raise StaleProgress(
+                "Tu lista cambió después de la vista previa. Ábrela otra vez antes de importar."
+            )
+        library.backup(root, reason="import")
         done = Counter()
         for step in draft.steps:
             done[_apply(db, draft.source, step, policy)] += 1
@@ -176,30 +182,30 @@ def confirm(db: sqlite3.Connection, root: Path, token: str, policy: str = KEEP) 
             db.execute(
                 """INSERT INTO imported (source,external_id,item,status,reason,imported_at) VALUES (?,?,?,?,?,?)
                    ON CONFLICT(source,external_id) DO NOTHING""",
-                (u.source, u.item.external_id, u.item.dump(), u.status, "not_found", _now()),
+                (u.source, u.item.external_id, u.item.dump(), u.status, "waiting_before", _now()),
             )
         db.execute("DELETE FROM import_draft")
     return {status: done[status] for status in (*STATUSES, "kept")}
 
 
 def _apply(db: sqlite3.Connection, source: str, step: Step, policy: str) -> str:
-    item, status, applied = step.item, step.status, None
-    if status == PENDING:
+    item, status, previous = step.item, step.status, step.previous
+    applied = previous["applied"] if previous else None
+    if status in (PENDING, IGNORED):
+        # What was decided or written before is kept: a later file, or a later catalogue, may make it useful again.
         reason = step.match.reason if item.state else "unknown_state"
-        entry_id = step.entry["id"] if step.entry is not None else None
-        applied = step.previous["applied"] if step.previous else None  # a later file may still update it
-        _keep(db, source, item, "pending", reason, entry_id, applied)
-        return PENDING
-    if status == IGNORED:
-        _keep(db, source, item, "ignored", "ignored", None, None)
-        return IGNORED
+        entry_id = step.entry["id"] if step.entry is not None else previous["entry_id"] if previous else None
+        _keep(
+            db, source, item, status, previous["reason"] if status == IGNORED else reason, entry_id, applied
+        )
+        return status
     if status in (ADD, UPDATE) or status == CONFLICT and policy == REPLACE:
         applied = put(db, item, step.entry["id"])
         outcome = status
     else:
-        # Already equal the first time: a later file may update it as if the import had written it.
-        first = step.current["revision"] if status == SAME and step.current is not None else None
-        applied = step.previous["applied"] if step.previous else first
+        if status == SAME and not previous:
+            # Already equal the first time: a later file may update it as if the import had written it.
+            applied = step.current["revision"]
         outcome = SAME if status == SAME else "kept"
     _keep(db, source, item, "linked", step.match.reason, step.entry["id"], applied)
     return outcome
@@ -291,6 +297,10 @@ def resolve(db: sqlite3.Connection, number: int, action: str, entry_id: str = ""
             )
         applied = None
         kept = db.execute("SELECT 1 FROM tracking WHERE id=?", (entry_id,)).fetchone()
+        if kept and not target["same_scope"]:
+            raise InvalidProgress(
+                "Tu lista guarda en esa ficha el progreso de otra temporada. Quita ese registro de Mi lista y vuelve a intentarlo."
+            )
         if not kept:
             applied = put(db, item, entry_id)
         db.execute(
@@ -298,9 +308,3 @@ def resolve(db: sqlite3.Connection, number: int, action: str, entry_id: str = ""
             (entry_id, applied, number),
         )
         return "kept" if kept else "linked"
-
-
-def read_file(root: Path, data: bytes) -> tuple[Listing, str]:
-    listing = formats.read(data)
-    with closing(library.connect(root)) as db:
-        return listing, save_draft(db, listing)

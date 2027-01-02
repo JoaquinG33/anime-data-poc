@@ -11,6 +11,7 @@ import re
 import zlib
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field
+from datetime import date
 from typing import ClassVar
 from xml.parsers import expat
 
@@ -18,9 +19,10 @@ from ..library import PARTIAL_DATE, STATES
 from ..queries import KINDS
 
 MAX_FILE = 8 * 1024 * 1024  # as uploaded
-MAX_CONTENT = 64 * 1024 * 1024  # after decompression
+MAX_CONTENT = 32 * 1024 * 1024  # after decompression: the whole of MyAnimeList fits
 MAX_ITEMS = 50_000
 MAX_TEXT = 20_000  # one value
+MAX_TITLE = 500
 MAX_DEPTH = 8
 
 
@@ -76,7 +78,19 @@ def _count(text: str | None, top: int) -> int | None:
 
 def _title(text: str) -> str:
     """One line that can be shown and searched. ``raw`` keeps what the file said."""
+    if len(text) > MAX_TITLE:
+        raise BadFile("Hay un título demasiado largo para ser de una obra. No se ha leído.")
     return " ".join(re.sub(r"[\x00-\x1f\x7f-\x9f]", " ", text).split())
+
+
+def _is_date(text: str) -> bool:
+    """As much of a date as the viewer knows, and only if it exists."""
+    if not PARTIAL_DATE.fullmatch(text):
+        return False
+    try:
+        return len(text) < 10 or bool(date.fromisoformat(text))
+    except ValueError:
+        return False
 
 
 class MyAnimeList:
@@ -124,7 +138,7 @@ class MyAnimeList:
         dates = {}
         for name, tag in (("started", "my_start_date"), ("finished", "my_finish_date")):
             value = re.sub("(-00)+$", "", raw.get(tag, ""))
-            dates[name] = value if PARTIAL_DATE.fullmatch(value) else None
+            dates[name] = value if _is_date(value) else None
             if value and not dates[name] and not value.startswith("0000"):
                 notes.append("unreadable_date")
         return Item(
@@ -219,6 +233,9 @@ class OwnList:
         return head.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(b"{")
 
     def read(self, content: bytes) -> Listing:
+        # Millions of empty values fit in a small file and need a thousand times its size once they are read.
+        if content.count(b"{") + content.count(b"[") > 8 * MAX_ITEMS or content.count(b",") > 80 * MAX_ITEMS:
+            raise BadFile("El archivo tiene demasiados elementos para ser una lista. No se ha leído.")
         try:
             data = json.loads(content.decode("utf-8-sig"), parse_constant=_refuse_number)
             json.dumps(data, ensure_ascii=False).encode()  # half of a character pair cannot be stored
@@ -260,15 +277,20 @@ class OwnList:
             raise problem
         texts = [record[k] for k in ("external_id", "title", "kind", "state")] + [row.get("source")]
         dates = [record["started"], record["finished"]]
-        counts = [record["seen"], record["rewatches"], record["episodes"] or 0, record["score"] or 0]
+        # An absent value is null. Anything else has to be a number.
+        counts = [
+            record["seen"],
+            record["rewatches"],
+            *(1 if record[k] is None else record[k] for k in ("episodes", "score")),
+        ]
         raw, notes = record["raw"], record["notes"]
         if (
             any(type(t) is not str or len(t) > MAX_TEXT for t in texts)
             or not record["external_id"]
-            or any(d is not None and not (type(d) is str and PARTIAL_DATE.fullmatch(d)) for d in dates)
+            or any(d is not None and not (type(d) is str and _is_date(d)) for d in dates)
             or any(type(n) is not int or not 0 <= n <= 999_999 for n in counts)
             or counts[1] > 9999
-            or counts[3] > 100
+            or not 1 <= counts[3] <= 100
             or record["state"] not in {"", *STATES}
             or record["kind"] not in {"", *KINDS}
             or row.get("status") not in ("pending", "ignored")
@@ -297,7 +319,7 @@ class OwnList:
             or any(v is not None and (type(v) is not str or len(v) > MAX_TEXT) for v in texts.values())
             or not re.fullmatch("Q[1-9][0-9]{0,15}", texts["wikidata"] or "")
             or texts["state"] not in STATES
-            or any(d and not PARTIAL_DATE.fullmatch(d) for d in (texts["started"], texts["finished"]))
+            or any(d and not _is_date(d) for d in (texts["started"], texts["finished"]))
             or score is not None
             and (type(score) not in (int, float) or not 0.1 <= score <= 10)
         ):

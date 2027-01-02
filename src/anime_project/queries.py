@@ -84,7 +84,8 @@ class Results:
     page: int
     pages: int
     match: str = ""  # how a title was found when nobody has the text as written: 'words' or 'similar'
-    missing_season: int | None = None  # the season that was asked for and is not identified
+    missing_season: int | None = None  # the season that was asked for and is not in the results
+    season_exists: bool = False  # the catalogue has it, but not inside these filters or this list
 
 
 # Aliases of the parent are indexed for every season. Only the season's own facts supply totals and dates.
@@ -224,10 +225,12 @@ def browse(db: sqlite3.Connection, filters: Filters, *, library: bool = False) -
     joins, where, rank, args, mode = _where(db, filters, library)
     columns = COLUMNS + (LIST_COLUMNS if library else "")
     total = db.execute(f"SELECT count(*) {joins}{where}", args).fetchone()[0]
-    missing = None
+    missing, exists = None, False
     if not total and "ordinal" in args:
-        # Say that the season is not identified and show the series, instead of an empty page.
+        # Say where the season is, or that it is not identified, and show the series instead of an empty page.
         missing = args["ordinal"]
+        everywhere, condition, _, values, _ = _where(db, Filters(q=filters.q), False)
+        exists = bool(db.execute(f"SELECT count(*) {everywhere}{condition}", values).fetchone()[0])
         joins, where, rank, args, mode = _where(db, filters, library, any_season=True)
         total = db.execute(f"SELECT count(*) {joins}{where}", args).fetchone()[0]
     pages = max(1, (total + PAGE_SIZE - 1) // PAGE_SIZE)
@@ -253,7 +256,7 @@ def browse(db: sqlite3.Connection, filters: Filters, *, library: bool = False) -
              LIMIT :limit OFFSET :offset""",
         args,
     ).fetchall()
-    return Results(rows, total, page, pages, mode if total else "", missing if total else None)
+    return Results(rows, total, page, pages, mode if total else "", missing if total else None, exists)
 
 
 def shortcuts(db: sqlite3.Connection, rows: list[sqlite3.Row]) -> dict:

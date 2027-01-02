@@ -4,6 +4,7 @@ import gzip
 import json
 import random
 import sqlite3
+import tracemalloc
 from contextlib import closing
 from time import perf_counter
 from xml.sax.saxutils import escape
@@ -58,6 +59,14 @@ def linked_records():
     data["Q8"] = work("Q8", "Long Road", total=24, date="2015-01-01", extra=[other("myanimelist", 108)])
     data["Q9"] = work("Q9", "Twin Name", total=10, date="2011-01-01")
     data["Q10"] = work("Q10", "Twin Name", total=10, date="2019-01-01")
+    data["Q11"] = work("Q11", "Plain Name", total=11, date="2012-01-01")
+    data["Q12"] = work("Q12", "Divided", date="2013-01-01", extra=[other("myanimelist", 112)])
+    data["Q13"] = work("Q13", "Divided I", total=7, parent="Q12", ordinal=1)
+    data["Q14"] = work("Q14", "Divided II", total=8, parent="Q12", ordinal=2)
+    data["Q15"] = work("Q15", "Shared", total=6, date="2014-01-01", extra=[other("myanimelist", 120)])
+    data["Q16"] = work(
+        "Q16", "Shared Movie", fmt="movie", date="2014-06-01", extra=[other("myanimelist", 120)]
+    )
     return data
 
 
@@ -227,7 +236,8 @@ def test_edited_own_files_are_checked_field_by_field(change):
 @pytest.mark.parametrize(
     "change",
     [{"kind": "zzz"}, {"state": "x"}, {"seen": None}, {"score": 200}, {"raw": []}, {"raw": {"a": []}}, {"notes": "no"},
-     {"external_id": ""}, {"started": 5}, {"title": None}, {"extra": 1}],
+     {"external_id": ""}, {"started": 5}, {"title": None}, {"extra": 1}, {"score": 0}, {"score": ""}, {"episodes": ""},
+     {"started": "2022-02-30"}],
 )  # fmt: skip
 def test_edited_pending_works_are_checked_too(change):
     item = json.loads(read(mal(anime())).items[0].dump())
@@ -235,6 +245,18 @@ def test_edited_pending_works_are_checked_too(change):
     document = {"format": "anime-project-list", "version": 1, "entries": [], "unresolved": [row]}
     with pytest.raises(BadFile):
         read(json.dumps(document).encode())
+
+
+@pytest.mark.parametrize("piece", [b"{},", b"[],", b"1,", b'"ab",'])
+def test_a_small_file_cannot_ask_for_all_the_memory(piece):
+    content = b'{"format": "anime-project-list", "version": 1, "entries": [' + piece * 5_000_000 + b"1]}"
+    tracemalloc.start()
+    try:
+        with pytest.raises(BadFile, match="demasiados elementos"):
+            formats.OwnList().read(content)
+        assert tracemalloc.get_traced_memory()[1] < 1_000_000
+    finally:
+        tracemalloc.stop()
 
 
 def test_random_damage_never_escapes_as_another_error():
@@ -285,14 +307,23 @@ def test_random_damage_never_escapes_as_another_error():
         (anime(101, "Orbits", episodes=0), None, "only_id"),
         (anime(101, "Orbits", episodes=21), None, "contradiction"),
         # Without an identifier, the title needs the number of episodes.
-        (anime(999, "Long Road", episodes=24), "Q8", "title_and_episodes"),
-        (anime(999, "Long Road", episodes=0), None, "only_title"),
-        (anime(999, "Long Road", episodes=25), None, "contradiction"),
-        (anime(999, "Orbits Season 2", episodes=9), "Q3", "title_and_episodes"),
+        (anime(999, "Plain Name", episodes=0), None, "only_title"),
+        (anime(999, "Plain Name", episodes=25), None, "contradiction"),
+        (anime(999, "Divided Season 2", episodes=8), "Q14", "title_and_episodes"),
         (anime(999, "Twin Name", episodes=10), None, "only_title"),
-        (anime(999, "Orbits", "Movie", episodes=1), None, "only_title"),
+        (anime(999, "Divided", "Movie", episodes=1), None, "contradiction"),
         (anime(105, "Orbits", "Movie", episodes=1), "Q5", "id_and_title"),
         (anime(999, "Nowhere", episodes=12), None, "not_found"),
+        # A later season is never the record of the whole series, whatever the identifier says.
+        (anime(104, "New Light Season 3", episodes=0), None, "contradiction"),
+        (anime(108, "Long Road 2nd Season", episodes=24), None, "contradiction"),
+        # The entry has another identifier of the same site: a remake, or a work with the same name.
+        (anime(999, "Long Road", episodes=24), None, "contradiction"),
+        (anime(999, "Orbits Season 2", episodes=9), None, "contradiction"),
+        (anime(999, "Plain Name", episodes=11), "Q11", "title_and_episodes"),
+        (anime(999, "Orbits Season 1", episodes=12), None, "contradiction"),
+        # Two entries with the same identifier, and only one fits: still a doubt.
+        (anime(120, "Shared", episodes=6), None, "several"),
     ],
 )  # fmt: skip
 def test_two_signs_and_no_contradiction(db, row, expected, reason):
@@ -301,7 +332,8 @@ def test_two_signs_and_no_contradiction(db, row, expected, reason):
 
 
 def test_two_works_of_the_file_are_never_the_same_entry(db):
-    items = read(mal(anime(103, "Orbits II", episodes=9), anime(999, "Orbits Season 2", episodes=9))).items
+    twice = [anime(number, "Divided Season 2", episodes=8) for number in (998, 999)]
+    items = read(mal(*twice)).items
     assert {m.reason for m in Matcher(db, "myanimelist").find_all(items)} == {"several_for_one"}
 
 
@@ -369,7 +401,7 @@ def test_existing_and_removed_records_are_respected(db, root):
     assert load(db, root, data)["kept"] == 1
     assert record(db, "Q3") == ("paused", 2, 95, None, None, 0)
     library.change(db, key("Q3"), "remove", queries.get_entry(db, key("Q3"))["revision"])
-    assert load(db, root, data)["same"] == 1
+    assert load(db, root, data)["kept"] == 1
     assert record(db, "Q3")[0] is None, "a record that the viewer removed does not come back alone"
     newer = COMPLETE.replace("<my_watched_episodes>4<", "<my_watched_episodes>5<")
     assert load(db, root, mal(newer))["kept"] == 1 and record(db, "Q3")[0] is None
@@ -522,6 +554,108 @@ def test_the_reason_does_not_change_when_the_file_comes_again(db, root):
     assert first == {"1": "not_found", "2": "not_found", "108": "only_id"}
     load(db, root, data)
     assert {w.item.external_id: w.reason for w in importing.waiting(db)} == first
+
+
+def test_the_choice_between_list_and_file_can_be_changed_later(db, root):
+    load(db, root, mal(COMPLETE))
+    library.change(db, key("Q3"), "advance", queries.get_entry(db, key("Q3"))["revision"])
+    newer = mal(COMPLETE.replace("<my_watched_episodes>4<", "<my_watched_episodes>8<"))
+    assert load(db, root, newer)["kept"] == 1 and record(db, "Q3")[1] == 5
+    assert load(db, root, newer)["kept"] == 1 and record(db, "Q3")[1] == 5
+    assert load(db, root, newer, "replace")["conflict"] == 1 and record(db, "Q3")[1] == 8
+
+
+def test_impossible_dates_are_told_and_do_not_stop_the_import(db, root):
+    data = mal(anime(103, "Orbits II", episodes=9, seen=4, status="Watching", my_start_date="2019-02-30"))
+    (item,) = read(data).items
+    assert item.started is None and item.notes == ("unreadable_date",)
+    assert item.raw["my_start_date"] == "2019-02-30"
+    assert load(db, root, data)["add"] == 1
+
+
+def test_every_file_that_can_be_read_can_be_confirmed(db, root):
+    """Invented lists with any count, state and date. Nothing in a file may stop the works around it."""
+    rng = random.Random(20270103)
+    works = [(103, "Orbits II", 9), (108, "Long Road", 24), (555, "Plain Name", 11), (556, "Divided Season 2", 8),
+             (104, "New Light", 0), (101, "Orbits", 12), (557, "Nowhere", 12)]  # fmt: skip
+    for n in range(150):
+        rows = [
+            anime(number, title, rng.choice(["TV", "TV", "TV", "OVA", "?"]), episodes=rng.choice([total, total, 0]),
+                  seen=rng.choice([0, 1, total, total, total + 1]),
+                  status=rng.choice(["Watching", "Completed", "On-Hold", "Dropped", "Plan to Watch", "?"]),
+                  my_start_date=rng.choice(["0000-00-00", "2020-02-31", "2020-01-00", "2021-05-05"]),
+                  my_finish_date=rng.choice(["0000-00-00", "2019-00-00", "2021-04-31"]), my_score=rng.choice([0, 7, 11]))
+            for number, title, total in rng.sample(works, 3)
+        ]  # fmt: skip
+        listing = read(mal(*rows))
+        done = load(db, root, mal(*rows), rng.choice(["keep", "replace"]))
+        assert sum(done.values()) == len(listing.items)
+        for w in importing.waiting(db)[:1]:
+            importing.resolve(db, w.number, rng.choice(["ignore", "restore"]))
+        if n % 10 == 0:
+            read(exporting.export(db).encode())
+
+
+def test_refused_confirmations_do_not_use_up_the_copies(db, root):
+    library.change(db, key("Q8"), "plan", "")
+    for _ in range(3):
+        with pytest.raises(StaleProgress):
+            importing.confirm(db, root, "other")
+    assert library.copies(root) == []
+
+
+def test_a_record_of_another_season_is_never_linked_over(db, root):
+    library.change(db, key("Q3"), "save", "", state="watching", seen=2)
+    with db:
+        db.execute("UPDATE tracking SET ordinal=8")
+    assert load(db, root, mal(COMPLETE), "replace")["pending"] == 1
+    (waiting,) = importing.waiting(db)
+    assert waiting.reason == "moved"
+    with pytest.raises(InvalidProgress, match="otra temporada"):
+        importing.resolve(db, waiting.number, "link", key("Q3"))
+    assert importing.waiting(db) == [waiting] and record(db, "Q3")[1] is None
+
+
+def test_a_recovered_work_still_says_why_it_waits(db, root):
+    load(db, root, mal(UNKNOWN))
+    (waiting,) = importing.waiting(db)
+    importing.resolve(db, waiting.number, "ignore")
+    load(db, root, mal(UNKNOWN))
+    importing.resolve(db, waiting.number, "restore")
+    assert importing.waiting(db) == [waiting]
+
+
+def test_a_decision_survives_an_entry_that_is_missing_for_a_while(db, root, monkeypatch):
+    load(db, root, mal(UNKNOWN))
+    importing.resolve(db, importing.waiting(db)[0].number, "link", key("Q11"))
+    real = importing.Matcher
+
+    def without(*args):
+        matcher = real(*args)
+        del matcher.entries[key("Q11")]
+        return matcher
+
+    monkeypatch.setattr(importing, "Matcher", without)
+    assert load(db, root, mal(UNKNOWN))["pending"] == 1
+    monkeypatch.undo()
+    later = mal(UNKNOWN.replace("<my_watched_episodes>5<", "<my_watched_episodes>6<"))
+    assert load(db, root, later)["update"] == 1 and record(db, "Q11")[1] == 6
+
+
+@pytest.mark.parametrize("title", ["9" * 5000, "(" * 19_999, "第" + " x" * 9000])
+def test_titles_that_would_block_a_page_are_refused(title):
+    with pytest.raises(BadFile, match="título"):
+        read(mal(anime(1, title)))
+    row = {**OWN, "title": title}
+    with pytest.raises(BadFile):
+        read(json.dumps({"format": "anime-project-list", "version": 1, "entries": [row]}).encode())
+
+
+@pytest.mark.parametrize("text", ["9" * 500, "(" * 500, "第" * 250 + "x" * 250, "第 " * 250])
+def test_the_longest_titles_are_still_quick(db, text):
+    start = perf_counter()
+    Matcher(db, "myanimelist").find(Item("1", text))
+    assert perf_counter() - start < 0.5
 
 
 def test_an_entry_chosen_for_one_work_is_not_given_to_another(db, root):
