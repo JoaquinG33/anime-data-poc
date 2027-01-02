@@ -40,13 +40,19 @@ FIELDS = {
     "note_flag": "Observación",
 }
 NOTES = {
-    "episode_count": "Hay distintos recuentos de episodios. Puedes registrar los que viste sin un límite de la fuente.",
-    "season_count": "La fuente da más de un total de temporadas. Solo se muestran las identificadas.",
-    "ordinal_over_total": "Algunos números de temporada superan el total declarado por la serie. Revisa el orden.",
-    "season_after_end": "Hay temporadas con fechas posteriores al final declarado de la serie. El final puede estar desactualizado.",
-    "season_before_start": "Una temporada figura con fecha anterior al estreno declarado de la serie.",
-    "season_episode_sum": "Las temporadas conocidas suman más episodios que el total declarado de la serie.",
-    "same_title_date": "Otra ficha tiene el mismo título, formato y estreno. Comprueba el alcance antes de guardar.",
+    "episode_count": "La fuente da varios totales de episodios. Puedes registrar los que viste sin un límite.",
+    "season_count": "La fuente da varios totales de temporadas. Aquí solo ves las identificadas.",
+    "ordinal_over_total": "La serie declara menos temporadas que las que existen: el total no está al día.",
+    "season_after_end": "Hay temporadas posteriores al final declarado de la serie.",
+    "series_end_outdated": "El final que declara la serie es el de una temporada anterior.",
+    "season_before_start": "Una temporada figura con fecha anterior al estreno de la serie.",
+    "season_order": "Las fechas de dos temporadas contradicen su numeración.",
+    "season_episode_sum": "Las temporadas suman más episodios que el total declarado de la serie.",
+    "series_episodes_outdated": "El total de episodios de la serie solo cuenta las primeras temporadas.",
+    "same_title_date": "Otra ficha tiene el mismo título, formato y estreno. Comprueba cuál es la tuya antes de guardar.",
+    "twin_season": "La fuente tiene otra ficha de esta misma temporada. Se muestra una sola.",
+    "ordinal_from_title": "La fuente no declara un número válido. Se leyó del título.",
+    "series_from_title": "La fuente no declara a qué serie pertenece. Se leyó del título.",
 }
 
 

@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import json
 import re
 import sqlite3
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 
-from anime_poc.normalize import title_key
+from rapidfuzz import fuzz, process
+
+from anime_poc.normalize import fold, title_key
 
 from .library import SAME_SCOPE, STATES
+from .projection import sound
 
 KINDS = {
     "tv": "Serie de TV",
@@ -29,6 +33,8 @@ SORTS = {
 }
 PAGE_SIZE = 20
 MAX_QUERY = 300
+SIMILAR = 78  # RapidFuzz ratio. Measured with seeded typing errors: docs/phase2/ALGORITHM_EVALUATION.md
+MAX_SIMILAR = 30
 SEASON_TERM = re.compile(r"^(.+?)\s+(?:temporada|season|t|s)\s*([1-9][0-9]{0,5})$", re.IGNORECASE)
 
 
@@ -77,6 +83,8 @@ class Results:
     total: int
     page: int
     pages: int
+    match: str = ""  # how a title was found when nobody has the text as written: 'words' or 'similar'
+    missing_season: int | None = None  # the season that was asked for and is not identified
 
 
 # Aliases of the parent are indexed for every season. Only the season's own facts supply totals and dates.
@@ -86,7 +94,7 @@ COLUMNS = """
     p.title AS series, p.title_lang AS series_lang,
     t.state, t.seen, t.revision, t.updated_at,
     (SELECT count(*) FROM entry child WHERE child.parent=e.id) AS children,
-    EXISTS(SELECT 1 FROM caution WHERE id=e.id) AS caution,
+    EXISTS(SELECT 1 FROM caution WHERE id=e.id AND level='warning') AS caution,
     EXISTS(SELECT 1 FROM tracking WHERE id=e.id) AS has_record
 """
 JOINED = f"FROM entry e LEFT JOIN tracking t ON {SAME_SCOPE} LEFT JOIN entry p ON p.id=e.parent"
@@ -96,11 +104,85 @@ LIST_COLUMNS = """, t.id AS saved_id, t.title AS saved_title, t.kind AS saved_ki
                   t.source_field AS saved_field, t.license_id AS saved_license, t.retrieved_at AS saved_at"""
 
 
-def _where(filters: Filters, library: bool) -> tuple[str, str, str, dict]:
+# Ways to look for a title, from the exact text to a resemblance: (score, lower is better; where to look).
+WAYS = {
+    "": (
+        (
+            """CASE WHEN key=:full_title THEN 0 WHEN key=:key THEN 1 WHEN instr(key,:key)=1 THEN 2 ELSE 3 END""",
+            "title_index WHERE instr(key,:key)>0",
+        ),
+        (
+            "CASE WHEN key=:sound THEN 4 WHEN instr(key,:sound)=1 THEN 5 ELSE 6 END",
+            "sound_index WHERE :sound<>'' AND instr(key,:sound)>0",
+        ),
+    ),
+    "words": (
+        (
+            "7+length(t.key)",
+            "title_index t WHERE NOT EXISTS (SELECT 1 FROM json_each(:words) w WHERE instr(t.key,w.value)=0)",
+        ),
+    ),
+    "similar": (
+        (
+            "json_extract(near.value,'$[1]')",
+            "title_index t JOIN json_each(:similar) near ON t.key=json_extract(near.value,'$[0]')",
+        ),
+    ),
+}
+
+
+def _hits(mode: str) -> str:
+    parts = " UNION ALL ".join(
+        f"SELECT entity_id,{score} AS score FROM {where}" for score, where in WAYS[mode]
+    )
+    return f"SELECT entity_id,min(score) AS score FROM ({parts}) GROUP BY entity_id"
+
+
+def _similar(db: sqlite3.Connection, key: str) -> list:
+    """Typing errors. Only full titles of a similar length, so a short text does not resemble everything."""
+    if len(key) < 5:
+        return []
+    keys = [r[0] for r in db.execute("SELECT DISTINCT key FROM title_index")]
+    found = process.extract(key, keys, scorer=fuzz.ratio, score_cutoff=SIMILAR, limit=MAX_SIMILAR)
+    return [[text, 100 - score] for text, score, _ in sorted(found, key=lambda m: (-m[1], m[0]))]
+
+
+def _search(db: sqlite3.Connection, filters: Filters) -> tuple[str, dict]:
+    """Choose the way once, for the whole catalogue: a filter without results must not loosen the search."""
+    text, args = filters.q, {}
+    # A suffix can be part of an actual title. An exact alias still wins even when
+    # the source uses a different season number or represents the sequel as a work.
+    season = SEASON_TERM.fullmatch(text)
+    if season and title_key(season[1]):
+        text = season[1]
+        args["ordinal"] = int(season[2])
+    args |= {
+        "key": title_key(text),
+        "full_title": title_key(filters.q),
+        "qid": text.upper(),
+        "sound": sound(text),
+    }
+    words = sorted({w for w in map(title_key, re.findall(r"\w+", fold(text))) if w})
+    args |= {"words": json.dumps(words), "similar": "[]"}
+    if db.execute("SELECT 1 FROM entry WHERE source_id=:qid", args).fetchone():
+        return "", args
+    for mode, parts in WAYS.items():
+        if mode == "words" and len(words) < 2:
+            continue
+        if mode == "similar":
+            args["similar"] = json.dumps(_similar(db, args["key"]))
+        if any(db.execute(f"SELECT 1 FROM {where} LIMIT 1", args).fetchone() for _, where in parts):
+            return mode, args
+    return "", args
+
+
+def _where(
+    db: sqlite3.Connection, filters: Filters, library: bool, any_season: bool = False
+) -> tuple[str, str, str, dict, str]:
     args = {}
     where = []
     joins = LIST_JOINED if library else JOINED
-    rank = ""
+    rank = mode = ""
     if filters.kind:
         where.append(("t" if library else "e") + ".kind=:kind")
         args["kind"] = filters.kind
@@ -114,26 +196,15 @@ def _where(filters: Filters, library: bool) -> tuple[str, str, str, dict]:
         where.append("t.state=:state")
         args["state"] = filters.state
     if filters.q:
-        text = filters.q
-        # A suffix can be part of an actual title. An exact alias still wins even when
-        # the source uses a different season number or represents the sequel as a work.
-        season = SEASON_TERM.fullmatch(text)
-        if season and title_key(season[1]):
-            text = season[1]
-            args["ordinal"] = int(season[2])
-        key = title_key(text)
-        if not key:
+        if not title_key(filters.q):
             where.append("instr(e.title,:raw)>0")
-            args["raw"] = text
+            args["raw"] = filters.q
         else:
-            args["key"] = key
-            args["full_title"] = title_key(filters.q)
-            args["qid"] = text.upper()
-            joins += """ LEFT JOIN (
-                SELECT entity_id,min(CASE WHEN key=:full_title THEN 0 WHEN key=:key THEN 1
-                    WHEN instr(key,:key)=1 THEN 2 ELSE 3 END) AS score
-                FROM title_index WHERE instr(key,:key)>0 GROUP BY entity_id
-                ) hits ON hits.entity_id=e.id"""
+            mode, found = _search(db, filters)
+            args |= found
+            if any_season:
+                args.pop("ordinal", None)
+            joins += f" LEFT JOIN ({_hits(mode)}) hits ON hits.entity_id=e.id"
             match = "hits.score IS NOT NULL OR e.source_id=:qid"
             if "ordinal" in args:
                 match = f"hits.score=0 OR (({match} OR p.source_id=:qid) AND e.ordinal=:ordinal)"
@@ -141,18 +212,24 @@ def _where(filters: Filters, library: bool) -> tuple[str, str, str, dict]:
                 match += " OR (e.id IS NULL AND instr(title_key(t.title),:full_title)>0)"
             where.append(f"({match})")
             if not filters.sort:
-                rank = """CASE WHEN e.source_id=:qid THEN -1 ELSE coalesce(hits.score,4) END,
+                rank = """CASE WHEN e.source_id=:qid THEN -1 ELSE coalesce(hits.score,99) END,
                           CASE WHEN e.sort_title=:full_title THEN 0 WHEN e.parent IS NULL THEN 1 ELSE 2 END,
                           coalesce(e.ordinal,0),"""
-    return joins, " WHERE " + " AND ".join(where) if where else "", rank, args
+    return joins, " WHERE " + " AND ".join(where) if where else "", rank, args, mode
 
 
 def browse(db: sqlite3.Connection, filters: Filters, *, library: bool = False) -> Results:
     if library:
         db.create_function("title_key", 1, title_key, deterministic=True)
-    joins, where, rank, args = _where(filters, library)
+    joins, where, rank, args, mode = _where(db, filters, library)
     columns = COLUMNS + (LIST_COLUMNS if library else "")
     total = db.execute(f"SELECT count(*) {joins}{where}", args).fetchone()[0]
+    missing = None
+    if not total and "ordinal" in args:
+        # Say that the season is not identified and show the series, instead of an empty page.
+        missing = args["ordinal"]
+        joins, where, rank, args, mode = _where(db, filters, library, any_season=True)
+        total = db.execute(f"SELECT count(*) {joins}{where}", args).fetchone()[0]
     pages = max(1, (total + PAGE_SIZE - 1) // PAGE_SIZE)
     page = min(filters.page, pages)
     order = {
@@ -176,7 +253,7 @@ def browse(db: sqlite3.Connection, filters: Filters, *, library: bool = False) -
              LIMIT :limit OFFSET :offset""",
         args,
     ).fetchall()
-    return Results(rows, total, page, pages)
+    return Results(rows, total, page, pages, mode if total else "", missing if total else None)
 
 
 def shortcuts(db: sqlite3.Connection, rows: list[sqlite3.Row]) -> dict:
@@ -273,29 +350,24 @@ def detail(db: sqlite3.Connection, item: sqlite3.Row) -> dict:
         f.value,f.source_field""",
         (eid,),
     ).fetchall()
-    cautions = {
-        r[0]
-        for r in db.execute(
-            """SELECT reason FROM caution WHERE id=?
-        OR (id=? AND reason IN ('ordinal_over_total','same_title_date','season_before_start',
-                                'season_after_end','season_episode_sum'))""",
-            (eid, family),
-        )
-    }
-    duplicates = []
-    if "same_title_date" in cautions:
-        duplicates = db.execute(
-            """SELECT e.id,e.title,e.title_lang,e.source_id,e.episodes,e.premiere,e.kind,e.ordinal
-           FROM entry e JOIN entry p USING(kind,premiere,sort_title)
-           WHERE p.id IN (?,?) AND e.id<>p.id ORDER BY e.id""",
-            (family, eid),
-        ).fetchall()
+    # A season also shows what is doubtful in its series, except the totals, which are not its own.
+    cautions = db.execute(
+        """SELECT DISTINCT reason,level FROM caution WHERE id=:eid OR (id=:family AND level='warning'
+           AND reason NOT IN ('episode_count','season_count')) ORDER BY level DESC,reason""",
+        {"eid": eid, "family": family},
+    ).fetchall()
+    twins = db.execute(
+        """SELECT DISTINCT e.id,t.source_id,e.title,e.title_lang,e.episodes,e.premiere,e.kind,e.ordinal
+           FROM twin t LEFT JOIN entry e ON e.source_id=t.source_id WHERE t.id IN (:eid,:family)
+           ORDER BY e.id IS NULL,t.source_id""",
+        {"eid": eid, "family": family},
+    ).fetchall()
     return {
         "item": item,
         "seasons": seasons,
         "facts": facts,
         "cautions": cautions,
-        "duplicates": duplicates,
+        "twins": twins,
         "related": _related(db, item),
         "franchises": _franchises(db, eid, item["parent"]),
     }

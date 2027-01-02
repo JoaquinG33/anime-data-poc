@@ -111,10 +111,11 @@
       </div>
     </div>
   </div>
+  {% set reasons = cautions|map(attribute="reason")|list %}
   {% if cautions %}
     <aside class="warning" aria-label="Datos por revisar">
-      {% for reason in cautions|sort %}<p>{{ icon('warning', 18) }} {{ notes[reason] }}</p>{% endfor %}
-      {% for other in duplicates %}
+      {% for c in cautions %}<p>{{ icon('warning', 18) }} {{ notes[c.reason] }}</p>{% endfor %}
+      {% for other in twins if other.id %}
         <a href="{{ entry_url(other.id) }}">Comparar con {{ other.title }} · {{ other.source_id }}{% if other.episodes %} · {{ other.episodes }} episodios{% endif %} {{ icon('right', 15) }}</a>
       {% endfor %}
     </aside>
@@ -130,12 +131,12 @@
           <div><dt>Formato</dt><dd>{{ "Temporada de TV" if item.parent else kinds[item.kind] }}</dd></div>
           {% if item.premiere %}<div><dt>{{ "Estreno previsto" if item.premiere|future else "Estreno" }}</dt>
             <dd><time datetime="{{ item.premiere }}">{{ item.premiere|date_es }}</time>
-              {% if not item.parent and 'season_before_start' in cautions %}
+              {% if not item.parent and 'season_before_start' in reasons %}
                 <span class="date-note">Según Wikidata. Al menos una temporada empieza antes.</span>
               {% endif %}
             </dd></div>{% endif %}
           {% if item.ending %}
-            {% set disputed_end = not item.parent and 'season_after_end' in cautions %}
+            {% set disputed_end = not item.parent and ('season_after_end' in reasons or 'series_end_outdated' in reasons) %}
             <div><dt>{{ "Final según Wikidata" if disputed_end else "Final" }}</dt>
               <dd><time datetime="{{ item.ending }}">{{ item.ending|date_es }}</time>
                 {% if disputed_end %}<span class="date-note">Hay temporadas con fechas posteriores.</span>{% endif %}

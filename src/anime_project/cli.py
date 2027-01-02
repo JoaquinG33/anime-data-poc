@@ -17,7 +17,7 @@ from time import perf_counter
 from anime_poc.http_client import FetchError
 from anime_poc.poc2.sync import UnsafeUpdate
 
-from . import audit, library, queries, release
+from . import audit, inventory, library, queries, release
 
 
 def _summary(values: list[float]) -> dict:
@@ -83,6 +83,12 @@ def _serve(root: Path, port: int, open_browser: bool = False) -> None:
     if not release.active(root):
         print("Primera ejecución. Se necesita conexión para preparar el catálogo.", flush=True)
         release.prepare(root, log=lambda s: print(s, flush=True))
+    elif release.outdated(root):
+        print(
+            "El programa es más nuevo que tu copia. Se reconstruye sin conexión; tu lista no cambia.",
+            flush=True,
+        )
+        release.prepare(root, offline=True, log=lambda s: print(s, flush=True))
     app = create_app(root)
     server = create_server(
         app,
@@ -114,7 +120,10 @@ def main(argv: list[str] | None = None) -> int:
     prep.add_argument(
         "--offline", action="store_true", help="Reconstruir desde la fuente local sin usar la red"
     )
-    sub.add_parser("audit", help="Comprobar la copia activa sin descargar datos")
+    check = sub.add_parser("audit", help="Comprobar la copia activa sin descargar datos")
+    check.add_argument(
+        "--details", type=Path, metavar="CARPETA", help="Escribir también cada error, aviso y candidato"
+    )
     restore = sub.add_parser(
         "recover", help="Verificar y activar una de las copias existentes sin borrar la otra"
     )
@@ -145,6 +154,8 @@ def main(argv: list[str] | None = None) -> int:
                 raise UnsafeUpdate("Falta el catálogo. Ejecuta python -m anime_project prepare.")
             path = current / "catalog.sqlite"
             result = audit.inspect(path) if args.command == "audit" else benchmark(path, titles=args.titles)
+            if getattr(args, "details", None):
+                result["inventory"] = inventory.write(path, args.details)["levels"]
         else:
             _serve(root, args.port, getattr(args, "open_browser", False))
             return 0

@@ -12,7 +12,7 @@ from pathlib import Path
 
 from anime_poc.config import CONTACT_URL
 from anime_poc.http_client import FetchError, HttpClient
-from anime_poc.models import SEASON, Attribute, SourceRecord
+from anime_poc.models import SEASON, TITLE_ATTRIBUTES, Attribute, SourceRecord
 from anime_poc.poc2.sync import UnsafeUpdate
 from anime_poc.providers import wikidata as wd
 from anime_poc.providers import wikidata_entities
@@ -42,6 +42,10 @@ def order_query(ids: list[str]) -> str:
         f"SELECT ?i ?parent ?n WHERE {{ VALUES ?i {{ {_values(ids)} }} "
         "?i p:P179 ?s. ?s a wikibase:BestRank; ps:P179 ?parent; pq:P1545 ?n. }"
     )
+
+
+def any_label_query(ids: list[str]) -> str:
+    return f"SELECT ?i ?v WHERE {{ VALUES ?i {{ {_values(ids)} }} ?i rdfs:label ?v }}"
 
 
 def related_labels_query(ids: list[str]) -> str:
@@ -92,7 +96,24 @@ class ProjectProvider(wd.WikidataProvider):
                     counts.add(int(n))
             for n in sorted(counts):
                 record.attributes.append(_attribute(name, str(n), prop, derived=True))
+        _sharpen_start(record, data)
         return record
+
+
+def _sharpen_start(record: SourceRecord, data: dict) -> None:
+    """The baseline keeps the smallest text, and '2004' sorts before '2004-03-06': it forgot the day that the source gives."""
+    start = record.first("start_date")
+    if start is None:
+        return
+    found = [
+        wd.WikidataProvider._date(value, wd.PRECISION[precision])
+        for value, _, precision in data.get(f"date:{start.source_field}", [])
+        if precision in wd.PRECISION
+    ]
+    best = (start.value, start.qualifier)
+    while finer := [d for d in found if d and d[0].startswith(best[0] + "-")]:
+        best = min(finer)
+    record.attributes[record.attributes.index(start)] = replace(start, value=best[0], qualifier=best[1])
 
 
 def repair_text(http: HttpClient, records: Records) -> set[str]:
@@ -145,6 +166,15 @@ def enrich(records: Records, query: Callable) -> None:
                 text = binding["v"]["value"]
                 if text.strip() and "\ufffd" not in text:
                     records[_id(binding)].attributes.append(_attribute("title_alt", text, field, lang="es"))
+    # A record with a name only in, say, Korean still has a name. Asked only for those, to keep the queries small.
+    unnamed = [qid for qid, r in records.items() if not any(a.name in TITLE_ATTRIBUTES for a in r.attributes)]
+    for ids in wd.batched(sorted(unnamed)):
+        for binding in query(any_label_query, ids):
+            text, lang = binding["v"]["value"], binding["v"]["xml:lang"]
+            if text.strip() and "\ufffd" not in text:
+                records[_id(binding)].attributes.append(
+                    _attribute("title_alt", text, f"label@{lang}", lang=lang)
+                )
     labels = defaultdict(dict)
     for ids in wd.batched(sorted(related)):
         for binding in query(related_labels_query, ids):

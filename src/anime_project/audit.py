@@ -39,7 +39,7 @@ def edition_info(db: sqlite3.Connection) -> sqlite3.Row:
     except (ValueError, TypeError, IndexError) as exc:
         raise UnsafeUpdate("El catálogo tiene metadatos dañados. Comprueba la copia anterior.") from exc
     if entry["version"] != SCHEMA_VERSION:
-        raise UnsafeUpdate("Actualiza el catálogo con python -m anime_project prepare --offline.")
+        raise UnsafeUpdate("Esta copia es de otra versión del programa. Ejecuta prepare --offline.")
     return entry
 
 
@@ -90,7 +90,7 @@ def violations(db: sqlite3.Connection) -> dict[str, int]:
         "invalid_positions": _count(
             db,
             """SELECT count(*) FROM entry e JOIN entry p ON p.id=e.parent
-          WHERE p.kind<>'tv' OR NOT EXISTS (SELECT 1 FROM fact WHERE entity_id=e.id AND name='relation'
+          WHERE p.kind NOT IN ('tv','ona','ova') OR NOT EXISTS (SELECT 1 FROM fact WHERE entity_id=e.id AND name='relation'
           AND qualifier='part_of_series' AND value=p.source_id) OR NOT EXISTS (
           SELECT 1 FROM fact WHERE entity_id=e.id AND name='season_number' AND qualifier=p.source_id
           AND value=CAST(e.ordinal AS TEXT))""",
@@ -106,6 +106,17 @@ def violations(db: sqlite3.Connection) -> dict[str, int]:
             """SELECT count(*) FROM entry e JOIN caution c USING(id)
           WHERE (reason='episode_count' AND e.episodes IS NOT NULL)
           OR (reason='season_count' AND e.declared_seasons IS NOT NULL)""",
+        ),
+        # A number or a series that the source does not state must say so on the entry.
+        "silent_inference": _count(
+            db,
+            """SELECT count(*) FROM entry e JOIN entry p ON p.id=e.parent WHERE
+          (NOT EXISTS (SELECT 1 FROM fact WHERE entity_id=e.id AND name='season_number' AND qualifier=p.source_id
+            AND value=CAST(e.ordinal AS TEXT) AND derived=0)
+           AND NOT EXISTS (SELECT 1 FROM caution WHERE id=e.id AND reason='ordinal_from_title'))
+          OR (NOT EXISTS (SELECT 1 FROM fact WHERE entity_id=e.id AND name='relation'
+            AND qualifier='part_of_series' AND value=p.source_id AND derived=0)
+           AND NOT EXISTS (SELECT 1 FROM caution WHERE id=e.id AND reason='series_from_title'))""",
         ),
         "merged": _count(db, "SELECT count(*) FROM link"),
         "missing_alias": _count(
@@ -163,11 +174,11 @@ def inspect(path: Path) -> dict:
                  count(episodes) AS with_episodes FROM entry JOIN fields ON entity_id=id
                  GROUP BY kind ORDER BY kind""")
         ]
-        # Same name, format and exact date is a review signal, never permission to merge.
+        # Pairs that share any title, the format and the exact date: a review signal, never permission to merge.
         duplicates = _count(
             db,
-            """SELECT count(*) FROM (SELECT 1 FROM entry
-          WHERE length(premiere)=10 AND sort_title<>'' GROUP BY kind,sort_title,premiere HAVING count(*)>1)""",
+            """SELECT count(*) FROM twin t JOIN entry other ON other.source_id=t.source_id
+          JOIN entry e ON e.id=t.id WHERE e.id<other.id""",
         )
         hidden = dict(db.execute("SELECT reason,count(*) FROM review GROUP BY reason ORDER BY reason"))
         cautions = dict(db.execute("SELECT reason,count(*) FROM caution GROUP BY reason ORDER BY reason"))
@@ -193,6 +204,12 @@ def guard_loss(previous: Path, current: Path) -> None:
             ("fuente", "SELECT source_id FROM entry UNION SELECT source_id FROM review", False),
             ("fichas", "SELECT id FROM entry", False),
             ("temporadas", "SELECT id FROM entry WHERE kind='season'", False),
+            # The viewer's progress belongs to a place, not only to an id.
+            (
+                "lugares de temporada",
+                "SELECT id||' '||parent||' '||ordinal FROM entry WHERE kind='season'",
+                True,
+            ),
             ("estrenos", "SELECT id FROM entry WHERE premiere IS NOT NULL", True),
             ("recuentos de episodios", "SELECT id FROM entry WHERE episodes IS NOT NULL", True),
             ("títulos japoneses", "SELECT entity_id FROM fact WHERE name='title_ja'", True),

@@ -9,6 +9,7 @@ from filelock import FileLock
 from anime_poc.http_client import FetchError, HttpClient
 from anime_poc.poc2.sync import UnsafeUpdate
 from anime_project import audit, projection, release, source
+from anime_project.placement import Slot
 
 
 def test_source_enrichment_uses_qualified_order_and_records_each_origin(records):
@@ -27,7 +28,7 @@ def test_source_enrichment_uses_qualified_order_and_records_each_origin(records)
     assert {a.source_field for a in enriched if a.value == "Órbitas I"} == {"label@es", "alias@es"}
     assert all(a.license_id == "cc0-1.0" and a.source_field for a in enriched)
     assert any(a.value == "Estudio" and a.derived for a in records["Q1"].attributes)
-    assert projection.placements(records)[0]["Q2"] == ("Q1", 1)
+    assert projection.placements(records)[0]["Q2"] == Slot("Q1", 1)
 
 
 def test_invalid_sparql_body_not_cached(tmp_path):
@@ -63,7 +64,8 @@ def test_preserves_disputed_episode_counts(records, tmp_path):
         ).fetchall()
 
 
-@pytest.mark.parametrize("ordinal", [None, "0", "-1", "02", "1A", "1.2", "Ⅱ", "²"])
+# A malformed number is a doubt of the source. The title does not settle it. Without any number, see test_placement.py.
+@pytest.mark.parametrize("ordinal", ["0", "-1", "02", "1A", "1.2", "Ⅱ", "²"])
 def test_no_ordinal_guesses(ordinal):
     rows = {"Q1": work("Q1", "Test"), "Q2": work("Q2", "Test season 2", parent="Q1", ordinal=ordinal)}
     assert projection.placements(rows) == ({}, {"Q2": "uncertain_ordinal"})
@@ -80,7 +82,7 @@ def test_ambiguous_scope_does_not_displace_siblings(records):
     records["Q13"] = work("Q13", "Mixed", extra=[fact("note_flag", "hybrid_item", "P31")])
     records["Q14"] = work("Q14", "Past", extra=[fact("end_date", "2010", "P582", "year")])
     rows, hidden = projection.placements(records)
-    assert rows == {"Q3": ("Q1", 2)}
+    assert rows == {"Q3": Slot("Q1", 2)}
     assert hidden == {
         "Q2": "duplicate_ordinal",
         "Q8": "duplicate_ordinal",
@@ -95,7 +97,7 @@ def test_ambiguous_scope_does_not_displace_siblings(records):
 
 def test_quality_signals_and_profile_isolation(records, tmp_path):
     records["Q8"] = work("Q8", "Órbitas", extra=[fact("external_id", "not-for-export", "P8600", "tvmaze")])
-    records["Q9"] = work("Q9", "Third", parent="Q1", ordinal=3)
+    records["Q9"] = work("Q9", "Third", date="2025-01-08", parent="Q1", ordinal=3)
     rows = source.product_records(records)
     assert not rows["Q8"].values("external_id")
     path = tmp_path / "catalog.sqlite"

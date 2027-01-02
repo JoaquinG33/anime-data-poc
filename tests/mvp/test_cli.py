@@ -30,6 +30,13 @@ def test_command_output_success_failure_and_diagnostics(small_release, monkeypat
     monkeypatch.setattr(release, "home", lambda: small_release)
     assert cli.main(["prepare", "--offline"]) == 0
     report = json.loads(capsys.readouterr().out)
+    assert report.pop("changes") == {
+        "added": 0,
+        "recovered": {},
+        "removed": [],
+        "moved": [],
+        "edited": {"title": 0, "premiere": 0, "ending": 0, "episodes": 0},
+    }
     assert report["passes_local_checks"] and report["visible"] == 7
     assert cli.main(["audit"]) == 0
     assert json.loads(capsys.readouterr().out) == report
