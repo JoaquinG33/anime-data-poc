@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "components.html" import season_title, metadata, pager with context %}
+{% block title %}Obras por identificar{% endblock %}
+{% block content %}
+  <a class="back" href="{{ url_for('watchlist') }}">{{ icon('left', 17) }} Volver a mi lista</a>
+  <div class="page-title"><h1>Obras por identificar</h1></div>
+  <p class="lead">Vienen de tus archivos. Conservan todos sus datos y no cuentan en tu lista hasta que elijas su ficha.</p>
+  {% if counts.ignored or status == 'ignored' %}
+    <nav class="states" aria-label="Obras importadas">
+      <a href="{{ url_for('import_pending') }}"{% if status == 'pending' %} aria-current="page"{% endif %}>Pendientes <span>{{ counts.get('pending', 0)|number }}</span></a>
+      <a href="{{ url_for('import_pending', show='ignored') }}"{% if status == 'ignored' %} aria-current="page"{% endif %}>Descartadas <span>{{ counts.get('ignored', 0)|number }}</span></a>
+    </nav>
+  {% endif %}
+  {% if records %}
+    <ul class="pending" role="list">
+      {% for r in records %}
+        <li id="record-{{ r.number }}">
+          <h2 lang="und">{{ r.item.title }}</h2>
+          <p class="muted">{{ sites[r.source] }}: {{ kinds.get(r.item.kind, 'otro formato') }}{% if r.item.episodes %} de {{ r.item.episodes|number }} {{ 'episodio' if r.item.episodes == 1 else 'episodios' }}{% endif %}.
+            {{ states.get(r.item.state, 'Estado desconocido') }}{% if r.item.seen %}, {{ r.item.seen|number }} vistos{% endif %}{% if r.item.score %}, nota {{ r.item.score|score }}{% endif %}.</p>
+          {% if status == 'ignored' %}
+            <form method="post" action="{{ url_for('import_resolve', number=r.number) }}"><input type="hidden" name="csrf" value="{{ session.csrf }}">
+              <button class="button quiet" type="submit" name="action" value="restore">Recuperar</button></form>
+          {% else %}
+            <p>{{ reasons.get(r.reason, '') }}</p>
+            <form class="choices" method="post" action="{{ url_for('import_resolve', number=r.number) }}" aria-label="Resolver {{ r.item.title }}">
+              <input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="link">
+              {% for c in near.get(r.number, []) if c and not c.children and r.item.state %}
+                <button class="candidate" type="submit" name="entry" value="{{ c.id }}">
+                  <strong>{{ season_title(c) }}</strong>{{ metadata(c) }}<span class="pick">Es esta</span></button>
+              {% endfor %}
+              <a class="button quiet" href="{{ url_for('import_record', number=r.number) }}" aria-label="Buscar la ficha de {{ r.item.title }}">Buscar la ficha</a>
+            </form>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+    {% macro page_link(n) %}{{ url_for('import_pending', show=status, page=n) }}{% endmacro %}
+    {{ pager(page, pages, page_link, "Páginas de obras por identificar") }}
+  {% else %}
+    <div class="empty"><h2>{{ 'No descartaste ninguna obra' if status == 'ignored' else 'No queda nada por identificar' }}</h2>
+      <a class="button secondary" href="{{ url_for('watchlist') }}">Ver mi lista</a></div>
+  {% endif %}
+{% endblock %}

@@ -1,30 +1,31 @@
 {% extends "base.html" %}
 {% block title %}Sobre el catálogo{% endblock %}
 {% block content %}
-  <a class="back" href="{{ url_for('catalog') }}">{{ icon("back", 18) }} Volver al catálogo</a>
+  <a class="back" href="{{ url_for('catalog') }}">{{ icon("left", 17) }} Volver al catálogo</a>
   <div class="page-title"><h1>Sobre el catálogo</h1></div>
   <div class="about-layout">
     <div class="primary-content">
       <section class="section">
         <h2>Qué incluye esta copia</h2>
-        <p>Anime Project reúne {{ total|number }} fichas. Una serie y sus temporadas se cuentan por separado.
+        <p>{{ total|number }} fichas. Una serie y sus temporadas se cuentan por separado.
           La selección es parcial y se centra en televisión. Puede haber ausencias, sobre todo en estrenos recientes, especiales y producciones web.</p>
-        <p>Busca por título, alias o identificador de Wikidata. Para ir a una temporada concreta, agrega
+        <p>Puedes buscar por cualquiera de los títulos o por el identificador de Wikidata. Para ir a una temporada concreta, agrega
           <strong>T2</strong> o <strong>temporada 2</strong> después del nombre de la serie.</p>
-        <p>El filtro de estación usa el mes de estreno en el calendario de anime japonés.
-          Invierno abarca enero a marzo, primavera de abril a junio, verano de julio a septiembre y otoño de octubre a diciembre.
-          Las fichas sin mes conocido quedan fuera de ese filtro.</p>
+        <p>La estación es la del estreno en el calendario de anime japonés: invierno de enero a marzo, primavera de abril a junio,
+          verano de julio a septiembre y otoño de octubre a diciembre. Las fichas sin mes conocido quedan fuera de ese filtro.</p>
       </section>
       <section class="section">
         <h2>Cómo leer las temporadas</h2>
-        <p>Solo se enlaza una temporada si tiene una serie y un número inequívocos. Un salto en la numeración
-          indica que falta información. El número de episodios de una serie puede incluir varias temporadas.</p>
-        <p>Las relaciones entre obras siguen lo que declara la fuente. Su orden de estreno puede ser distinto del orden de la historia.</p>
+        <p>Solo se muestra una temporada cuando su serie y su número están claros. Un salto en la numeración
+          indica que falta información. Si el número se leyó del título, la ficha lo dice. El número de episodios de una serie puede incluir varias temporadas.</p>
+        <p>«Datos por revisar» señala una contradicción en la fuente que no podemos resolver. Las relaciones entre obras siguen lo que declara
+          la fuente, y su orden de estreno puede ser distinto del orden de la historia.</p>
       </section>
       <section class="section">
         <h2>Tu lista es local</h2>
         <p>El progreso se guarda en este equipo y se comparte entre los navegadores que abran esta misma instalación.
-          Si una ficha desaparece o cambia de alcance, conservarás tu registro en Mi lista.</p>
+          Si una ficha desaparece o cambia de alcance, conservarás tu registro en Mi lista. Cada día de uso se guarda una copia, y quedan las diez últimas.</p>
+        <p>Puedes <a href="{{ url_for('import_start') }}">importar una lista</a> y <a href="{{ url_for('export_list') }}" download>exportar la tuya</a> en un formato abierto.</p>
       </section>
       <section class="section">
         <h2>Procedencia y actualización</h2>
@@ -36,7 +37,7 @@
           Las fechas futuras son provisionales.</p>
       </section>
     </div>
-    <section class="panel overview">
+    <section class="overview">
       <h2>Fichas por formato</h2>
       <dl>
         {% for key, name in kinds.items() %}

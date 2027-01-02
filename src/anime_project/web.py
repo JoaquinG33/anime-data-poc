@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import secrets
 import sqlite3
+from datetime import date
 from pathlib import Path
 
 from flask import (
@@ -24,6 +25,7 @@ from anime_poc.poc2.sync import UnsafeUpdate
 
 from . import library, presentation, queries
 from .queries import Filters
+from .transfer import exporting, formats, importing
 
 ENTRY = re.compile(r"ani_[a-f0-9]{12}")
 HOST = re.compile(r"(?:127\.0\.0\.1|localhost)(?::[0-9]{1,5})?")
@@ -33,14 +35,19 @@ ERRORS = {
     404: "Esta ficha o página no está disponible en la copia actual.",
     405: "Usa los controles de la ficha para cambiar tu lista.",
     413: "La solicitud es demasiado grande. Prueba con un texto más corto.",
+    411: "No se pudo saber el tamaño del archivo. Elígelo de nuevo.",
     503: "No se pudo abrir la base local. Comprueba los permisos y vuelve a intentarlo.",
 }
 MESSAGES = {
     "planned": "Guardado en Por ver.",
     "watching": "Progreso guardado.",
+    "paused": "Guardado en pausa.",
     "completed": "Marcado como completado.",
+    "dropped": "Marcado como abandonado.",
     "removed": "Se quitó de tu lista.",
 }
+UPLOAD = formats.MAX_FILE + 64 * 1024  # the file and the fields around it
+PAGE_STEPS = 50
 
 
 def _filters(is_list: bool) -> Filters:
@@ -48,6 +55,38 @@ def _filters(is_list: bool) -> Filters:
         return Filters.parse(request.args, library=is_list)
     except ValueError as exc:
         abort(400, description=str(exc))
+
+
+def _details(data) -> dict | None:
+    """Score and dates of the full form. The quick buttons do not send them, and then they stay as they were."""
+    if "score" not in data:
+        return None
+    score = data["score"].strip().replace(",", ".")
+    if score and not re.fullmatch(r"[0-9]{1,2}(\.[0-9])?", score):
+        raise library.InvalidProgress("La puntuación va de 0,1 a 10, con un decimal como máximo.")
+    rewatches = data.get("rewatches", "") or "0"
+    if not re.fullmatch("[0-9]{1,4}", rewatches):
+        raise library.InvalidProgress("Indica cuántas veces la volviste a ver, entre 0 y 9999.")
+    return {
+        "score": round(float(score) * 10) if score else None,
+        "started": data.get("started", "").strip(),
+        "finished": data.get("finished", "").strip(),
+        "rewatches": int(rewatches),
+    }
+
+
+def _undo(before: sqlite3.Row | None, after: sqlite3.Row | None) -> dict:
+    """The form that puts the record back. It carries the new revision, so a later edit makes it expire."""
+    if before is None:
+        return {"action": "remove", "confirm": "yes", "revision": after["revision"]}
+    return {
+        "action": "save",
+        "revision": after["revision"] if after else "",
+        "state": before["state"],
+        "seen": before["seen"],
+        "score": presentation.score(before["score"]),
+        **{k: before[k] or "" for k in ("started", "finished", "rewatches")},
+    }
 
 
 def _context(filters: Filters, is_list: bool) -> dict:
@@ -92,6 +131,9 @@ def create_app(root: Path) -> Flask:
         notes=presentation.NOTES,
         fields=presentation.FIELDS,
         display_title=presentation.display_title,
+        sites=presentation.SITES,
+        reasons=presentation.REASONS,
+        adjustments=presentation.ADJUSTMENTS,
     )
     app.jinja_env.filters.update(
         number=presentation.number,
@@ -99,6 +141,8 @@ def create_app(root: Path) -> Flask:
         glyph=presentation.glyph,
         future=presentation.future,
         fact_value=presentation.fact_value,
+        score=presentation.score,
+        spine=presentation.spine,
     )
 
     @app.before_request
@@ -110,8 +154,11 @@ def create_app(root: Path) -> Flask:
                 abort(403)
             if request.headers.get("Origin", request.host_url.rstrip("/")) != request.host_url.rstrip("/"):
                 abort(403)
-            if request.mimetype != "application/x-www-form-urlencoded":
+            upload = request.endpoint == "import_file"
+            if request.mimetype != ("multipart/form-data" if upload else "application/x-www-form-urlencoded"):
                 abort(400)
+            if upload:
+                request.max_content_length = UPLOAD
             token = request.form.get("csrf", "")
             if not token.isascii() or not token or not secrets.compare_digest(token, session.get("csrf", "")):
                 abort(403)
@@ -148,7 +195,12 @@ def create_app(root: Path) -> Flask:
         if not HOST.fullmatch(request.headers.get("Host", "")):
             return "Servidor local. Usa 127.0.0.1.", 400
         message = ERRORS.get(status, "No pudimos abrir esta página. Inténtalo de nuevo.")
-        return render_template("error.html", message=message, status=status), status
+        back = None
+        if request.endpoint == "import_file":
+            back = url_for("import_start")
+            if status == 413:
+                message = f"El archivo supera los {formats.MAX_FILE // 1024**2} MB. Comprueba que sea el que exportaste."
+        return render_template("error.html", message=message, status=status, back=back), status
 
     @app.errorhandler(UnsafeUpdate)
     @app.errorhandler(sqlite3.Error)
@@ -177,8 +229,11 @@ def create_app(root: Path) -> Flask:
             results=results,
             order=order,
             selected=selected,
-            years=queries.years(g.db),
+            years=[(y, y) for y in sorted({*queries.years(g.db), filters.year} - {""}, reverse=True)],
             shortcuts=queries.shortcuts(g.db, results.rows),
+            pristine=not is_list and not filters.params(),
+            resume=queries.resume(g.db) if not is_list and not filters.params() else [],
+            waiting=importing.waiting_count(g.db) if is_list else {},
             **_context(filters, is_list),
         )
 
@@ -223,7 +278,7 @@ def create_app(root: Path) -> Flask:
         context = _context(filters, is_list)
         data = request.form
         action = data.get("action", "")
-        on_detail = data.get("return_page") == "entry"
+        on_detail, on_home = (data.get("return_page") == page for page in ("entry", "home"))
         target = context["entry_url"](eid) if on_detail else context["results_url"]()
         try:
             raw = data.get("seen", "0")
@@ -233,6 +288,7 @@ def create_app(root: Path) -> Flask:
                 raise library.InvalidProgress("Confirma que quieres quitar la ficha de tu lista.")
             if action == "save" and "seen" not in data:
                 raise library.InvalidProgress("Indica cuántos episodios viste.")
+            before = g.db.execute("SELECT * FROM tracking WHERE id=?", (eid,)).fetchone()
             status = library.change(
                 g.db,
                 eid,
@@ -241,13 +297,161 @@ def create_app(root: Path) -> Flask:
                 state=data.get("state", ""),
                 seen=int(raw),
                 edition=data.get("edition", ""),
+                details=_details(data),
             )
+            after = g.db.execute("SELECT * FROM tracking WHERE id=?", (eid,)).fetchone()
         except library.InvalidProgress as exc:
             code = 409 if isinstance(exc, library.StaleProgress) else 400
             return render_template("error.html", message=str(exc), status=code, back=target), code
-        flash(MESSAGES[status])
-        if not on_detail and action != "remove" and not (filters.state and status != filters.state):
+        page = "entry" if on_detail else "home" if on_home else "results"
+        gone = after is None and queries.get_entry(g.db, eid) is None  # nothing in the catalogue to put back
+        undo = (
+            None if data.get("undo") or gone else {**_undo(before, after), "return_page": page, "undo": "yes"}
+        )
+        flash(
+            {
+                "text": "Cambio deshecho." if data.get("undo") else MESSAGES[status],
+                "url": request.full_path,
+                "undo": undo,
+            }
+        )
+        if (
+            not on_detail
+            and not on_home
+            and action != "remove"
+            and not (filters.state and status != filters.state)
+        ):
             target += "#row-" + eid
         return redirect(target, code=303)
 
+    def refuse(message: str, status: int = 400, back: str | None = None):
+        return render_template("error.html", message=message, status=status, back=back), status
+
+    @app.get("/export")
+    def export_list():
+        response = app.response_class(exporting.export(g.db), mimetype="application/json")
+        response.headers["Content-Disposition"] = f'attachment; filename="anime-project-{date.today()}.json"'
+        return response
+
+    @app.get("/import")
+    def import_start():
+        draft = g.db.execute("SELECT created_at FROM import_draft").fetchone()
+        return render_template(
+            "import.html", draft=draft, waiting=importing.waiting_count(g.db), max_mb=UPLOAD // 1024**2
+        )
+
+    @app.post("/import")
+    def import_file():
+        try:
+            # A file larger than the limit stops here, before it is stored.
+            listing = formats.read(request.files["file"].read() if "file" in request.files else b"")
+        except formats.BadFile as exc:
+            return render_template("import.html", problem=str(exc), waiting={}, max_mb=UPLOAD // 1024**2), 400
+        importing.save_draft(g.db, listing)
+        return redirect(url_for("import_preview", repeated=listing.repeated or None), code=303)
+
+    @app.get("/import/preview")
+    def import_preview():
+        draft = importing.load_draft(g.db)
+        if draft is None:
+            return redirect(url_for("import_start"), code=303)
+        shown = request.args.get("show", "")
+        if shown not in importing.STATUSES:
+            shown = next((s for s in importing.STATUSES if draft.counts[s]), importing.ADD)
+        steps = [s for s in draft.steps if s.status == shown]
+        page = min(_page(), max(1, -(-len(steps) // PAGE_STEPS)))
+        rows = [
+            (s, importing.adapt(s.item, s.entry) if s.entry is not None else (s.item, ()))
+            for s in steps[(page - 1) * PAGE_STEPS : page * PAGE_STEPS]
+        ]
+        return render_template(
+            "import_preview.html",
+            draft=draft,
+            shown=shown,
+            rows=rows,
+            page=page,
+            pages=max(1, -(-len(steps) // PAGE_STEPS)),
+            repeated=_number(request.args.get("repeated")),
+            series=dict(g.db.execute("SELECT id,title FROM entry WHERE kind<>'season'")) if rows else {},
+        )
+
+    @app.post("/import/confirm")
+    def import_confirm():
+        if request.form.get("action") == "cancel":
+            importing.discard(g.db)
+            flash({"text": "Importación cancelada. Tu lista no cambió."})
+            return redirect(url_for("import_start"), code=303)
+        try:
+            done = importing.confirm(
+                g.db, root, request.form.get("token", ""), request.form.get("policy", "")
+            )
+        except library.InvalidProgress as exc:
+            return refuse(
+                str(exc), 409 if isinstance(exc, library.StaleProgress) else 400, url_for("import_start")
+            )
+        flash({"text": presentation.imported(done)})
+        return redirect(url_for("import_pending" if done[importing.PENDING] else "watchlist"), code=303)
+
+    @app.get("/import/pending")
+    def import_pending():
+        status = "ignored" if request.args.get("show") == "ignored" else "pending"
+        counts = importing.waiting_count(g.db)
+        pages = max(1, -(-counts.get(status, 0) // queries.PAGE_SIZE))
+        page = min(_page(), pages)
+        records = importing.waiting(
+            g.db, status, limit=queries.PAGE_SIZE, offset=(page - 1) * queries.PAGE_SIZE
+        )
+        near = importing.candidates(g.db, records) if records else {}
+        entries = {eid: queries.get_entry(g.db, eid) for ids in near.values() for eid in ids}
+        return render_template(
+            "import_pending.html",
+            records=records,
+            near={n: [entries[e] for e in ids] for n, ids in near.items()},
+            counts=counts,
+            status=status,
+            page=page,
+            pages=pages,
+        )
+
+    @app.get("/import/pending/<int:number>")
+    def import_record(number):
+        record = importing.get_waiting(g.db, number)
+        if record is None:
+            flash({"text": "Esa obra ya estaba resuelta."})
+            return redirect(url_for("import_pending"), code=303)
+        query = request.args.get("q", record.item.title[: queries.MAX_QUERY])
+        try:
+            filters = Filters.parse({"q": query, "page": request.args.get("page", "1")})
+        except ValueError as exc:
+            abort(400, description=str(exc))
+        results = queries.browse(g.db, filters) if filters.q else None
+        return render_template(
+            "import_record.html",
+            record=record,
+            filters=filters,
+            results=results,
+            shortcuts=queries.shortcuts(g.db, results.rows) if results else {},
+        )
+
+    @app.post("/import/pending/<int:number>")
+    def import_resolve(number):
+        data = request.form
+        try:
+            done = importing.resolve(
+                g.db, number, data.get("action", ""), data.get("entry", ""), data.get("state", "")
+            )
+        except library.InvalidProgress as exc:
+            code = 409 if isinstance(exc, library.StaleProgress) else 400
+            return refuse(str(exc), code, url_for("import_record", number=number))
+        flash({"text": presentation.RESOLVED[done]})
+        return redirect(url_for("import_pending"), code=303)
+
     return app
+
+
+def _number(text: str | None) -> int:
+    return int(text) if text and re.fullmatch("[0-9]{1,6}", text) else 0
+
+
+def _page() -> int:
+    return max(1, _number(request.args.get("page")))

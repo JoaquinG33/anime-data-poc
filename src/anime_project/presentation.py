@@ -5,6 +5,8 @@ from __future__ import annotations
 import sqlite3
 from datetime import date
 
+from anime_poc.normalize import has_japanese
+
 from .queries import KINDS
 
 MONTHS = (
@@ -38,7 +40,9 @@ FIELDS = {
     "relation": "Relación",
     "franchise_title": "Franquicia",
     "note_flag": "Observación",
+    "external_id": "Identificador en otro sitio",
 }
+SITES = {"myanimelist": "MyAnimeList", "anilist": "AniList", "anime-project": "Anime Project"}
 NOTES = {
     "episode_count": "La fuente da varios totales de episodios. Puedes registrar los que viste sin un límite.",
     "season_count": "La fuente da varios totales de temporadas. Aquí solo ves las identificadas.",
@@ -54,6 +58,62 @@ NOTES = {
     "ordinal_from_title": "La fuente no declara un número válido. Se leyó del título.",
     "series_from_title": "La fuente no declara a qué serie pertenece. Se leyó del título.",
 }
+
+
+# Why a work of an imported file is still without an entry.
+REASONS = {
+    "not_found": "No hay ninguna ficha con ese identificador ni con ese título.",
+    "only_id": "Coincide el identificador, pero no el título ni los episodios.",
+    "only_title": "Coincide el título, pero no hay otro dato que lo confirme.",
+    "contradiction": "Hay una ficha parecida con otro formato, temporada o número de episodios.",
+    "several": "Hay varias fichas posibles.",
+    "several_for_one": "Varias obras del archivo corresponden a una misma ficha, por ejemplo dos mitades de una temporada.",
+    "moved": "La ficha ya no describe la misma temporada.",
+    "unknown_state": "El archivo no dice un estado conocido.",
+}
+ADJUSTMENTS = {
+    "planned_with_episodes": "Por ver con episodios vistos: se guarda En pausa.",
+    "completed_count": "Completado: se cuentan todos los episodios.",
+    "watching_to_the_end": "Viendo con todos los episodios vistos: se guarda Completado.",
+    "reversed_dates": "El final es anterior al inicio: las fechas no se copian.",
+    "unknown_state": "Estado desconocido en el archivo.",
+    "unreadable_count": "El número de episodios vistos no se pudo leer.",
+    "unreadable_date": "Una fecha no se pudo leer.",
+    "unreadable_score": "La nota no se pudo leer.",
+}
+RESOLVED = {
+    "linked": "Añadida a tu lista.",
+    "kept": "Vinculada. Tu registro anterior no cambió.",
+    "ignored": "Descartada. Puedes recuperarla en Descartadas.",
+    "pending": "Vuelve a estar pendiente.",
+}
+
+
+def imported(done: dict[str, int]) -> str:
+    parts = [
+        (done["add"], "añadida", "añadidas"),
+        (done["update"] + done["conflict"], "actualizada", "actualizadas"),
+        (done["kept"], "sin tocar por tus cambios", "sin tocar por tus cambios"),
+        (done["same"], "sin novedades", "sin novedades"),
+        (done["pending"], "por identificar", "por identificar"),
+    ]
+    told = [f"{number(n)} {one if n == 1 else many}" for n, one, many in parts if n]
+    return f"Importación terminada: {', '.join(told) or 'sin cambios'}."
+
+
+def score(value: int | None) -> str:
+    """Hundredths to the scale of ten that the viewer uses."""
+    return f"{value / 10:g}" if value else ""
+
+
+def spine(row: sqlite3.Row) -> dict:
+    """What a shelf would show of this work: its name on the back, filled up to where the viewer is."""
+    total, state = row["episodes"], row["state"]
+    part = 100 if state == "completed" else 0
+    if state in ("watching", "paused", "dropped") and total and row["seen"]:
+        part = max(4, min(100, round(100 * row["seen"] / total)))
+    name = row["japanese"] or (row["title"] if has_japanese(row["title"]) else None)
+    return {"text": name or glyph(row), "japanese": bool(name), "part": part, "state": state or ""}
 
 
 def readable_date(value: str | None) -> str:
@@ -106,4 +166,6 @@ def fact_value(fact: sqlite3.Row) -> str:
         return KINDS.get(fact["value"], fact["value"])
     if fact["name"] in ("start_date", "end_date"):
         return readable_date(fact["value"])
+    if fact["name"] == "external_id":
+        return f"{SITES.get(fact['qualifier'], fact['qualifier'])} {fact['value']}"
     return fact["value"]

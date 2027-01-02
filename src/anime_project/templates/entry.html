@@ -1,75 +1,106 @@
 {% extends "base.html" %}
-{% from "components.html" import stamp, fields_for, progress, remove, related as related_link with context %}
+{% from "components.html" import spine_of, fields_for, season_title, progress, advance, can_advance, strip, remove, select, related as related_link with context %}
 {% block title %}{{ display_title(item) }}{% endblock %}
+{% set reasons = cautions|map(attribute="reason")|list %}
+{% set doubts = cautions|selectattr("level", "equalto", "warning")|list %}
+{% set remarks = cautions|selectattr("level", "equalto", "note")|list %}
+
+{% macro record_form() %}
+  <form action="{{ post_url(item.id) }}" method="post" class="tracker-form" data-track aria-label="Registrar progreso">
+    {{ fields_for(item, 'entry') }}
+    <input type="hidden" name="action" value="save">
+    {{ select("state", "Estado", states.items(), item.state or 'watching') }}
+    <div class="field">
+      <label for="seen">Episodios vistos{% if item.episodes %} <span class="muted">de {{ item.episodes|number }}</span>{% endif %}</label>
+      <div class="stepper">
+        <button type="button" aria-label="Restar un episodio" class="step" data-step="-1" hidden>{{ icon("minus") }}</button>
+        <input id="seen" type="number" min="0" max="{{ item.episodes or 999999 }}" step="1" value="{{ item.seen or 0 }}"
+               name="seen" inputmode="numeric" required aria-describedby="hint"{% if item.episodes %} data-total="{{ item.episodes }}"{% endif %}>
+        <button type="button" aria-label="Sumar un episodio" class="step" data-step="1" hidden>{{ icon("plus") }}</button>
+      </div>
+      <p id="hint" class="hint">
+        {% if item.episodes %}Al llegar al último se marca como completado.
+        {% else %}Sin total confirmado. Márcalo como completado cuando termines.{% endif %}
+      </p>
+    </div>
+    <details class="more-fields"{% if item.score or item.started or item.finished or item.rewatches %} open{% endif %}>
+      <summary>Nota y fechas {{ icon("down", 14) }}</summary>
+      <div class="pair">
+        <div class="field"><label for="score">Nota <span class="muted">de 10</span></label>
+          <input id="score" name="score" type="number" min="0.1" max="10" step="0.1" inputmode="decimal" value="{{ item.score|score }}"></div>
+        <div class="field"><label for="rewatches">Veces revista</label>
+          <input id="rewatches" name="rewatches" type="number" min="0" max="9999" step="1" inputmode="numeric" value="{{ item.rewatches or 0 }}"></div>
+        {% for name, label in [("started", "Empezada"), ("finished", "Terminada")] %}
+          {% set value = item[name] or '' %}
+          <div class="field"><label for="{{ name }}">{{ label }}</label>
+            <input id="{{ name }}" name="{{ name }}" value="{{ value }}"
+              {%- if value|length in (4, 7) %} type="text" pattern="\d{4}(-\d{2}(-\d{2})?)?" aria-describedby="partial"{% else %} type="date"{% endif %}></div>
+        {% endfor %}
+      </div>
+      {% if (item.started or '')|length in (4, 7) or (item.finished or '')|length in (4, 7) %}<p id="partial" class="hint">Puedes dejar solo el año, o el año y el mes: 2019-04.</p>{% endif %}
+    </details>
+    <button type="submit" class="button {{ 'secondary' if item.state else 'primary' }}" data-busy="Guardando…">{{ "Guardar cambios" if item.state else "Guardar en mi lista" }}</button>
+  </form>
+{% endmacro %}
 
 {% macro tracker() %}
-  <section class="tracker panel" id="tracking">
-    <h2>Mi progreso</h2>
+  <section class="tracker" id="tracking" aria-labelledby="tracking-title">
+    <h2 id="tracking-title">Mi progreso</h2>
     {% if item.has_record and not item.state %}
       <p>El alcance de la ficha cambió. Conservamos el registro anterior en tu lista.</p>
       <a class="button secondary" href="{{ url_for('watchlist') }}">Revisar mi lista</a>
     {% elif item.children and not item.state %}
-      <p>El progreso se guarda por temporada. Elige la que estás viendo para registrar tus episodios.</p>
-      <a class="button primary" href="#seasons">{{ icon("library", 18) }} Elegir temporada</a>
+      {% set now = seasons|selectattr("state", "equalto", "watching")|first %}
+      <p>El progreso se guarda por temporada. Abre la que estás viendo para registrar tus episodios.</p>
+      {% if now %}<a class="button primary" href="{{ entry_url(now.id) }}">Seguir con la temporada {{ now.ordinal }}</a>
+      {% else %}<a class="button primary" href="#seasons">Elegir temporada</a>{% endif %}
     {% else %}
-      {% if item.state %}{{ progress(item) }}{% endif %}
-      {% if item.kind == "tv" %}<p class="muted">Registro de la serie completa. {% if not item.children %}Sin desglose confirmado por temporada.{% else %}Tus registros por temporada se guardan aparte.{% endif %}</p>{% endif %}
       {% if item.episodes and item.seen and item.seen > item.episodes %}
         <p class="warning">El nuevo total es menor que el progreso guardado. Revisa el número antes de actualizar.</p>
       {% endif %}
-      <form action="{{ post_url(item.id) }}" method="post" class="tracker-form" data-track aria-label="Registrar progreso">
-        {{ fields_for(item, 'entry') }}
-        <input type="hidden" name="action" value="save">
-        <div class="field">
-          <label for="state">Estado</label>
-          <div class="select-wrap">
-            <select id="state" name="state" required>
-              {% for key, text in states.items() %}
-                <option value="{{ key }}"{% if (item.state or 'planned') == key %} selected{% endif %}>{{ text }}</option>
-              {% endfor %}
-            </select>
-            {{ icon("down", 15) }}
-          </div>
-        </div>
-        <div class="field">
-          <label for="seen">Episodios vistos{% if item.episodes %} <span class="muted">de {{ item.episodes|number }}</span>{% endif %}</label>
-          <div class="stepper">
-            <button type="button" aria-label="Restar un episodio" class="step" data-step="-1" hidden>{{ icon("minus") }}</button>
-            <input id="seen" type="number" min="0" max="{{ item.episodes or 999999 }}" step="1" value="{{ item.seen or 0 }}"
-                   name="seen" inputmode="numeric" required aria-describedby="hint"{% if item.episodes %} data-total="{{ item.episodes }}"{% endif %}>
-            <button type="button" aria-label="Sumar un episodio" class="step" data-step="1" hidden>{{ icon("plus") }}</button>
-          </div>
-          <p id="hint" class="hint">
-            {% if item.episodes %}Al llegar al último episodio se marca como completado.
-            {% else %}Sin total confirmado. Puedes marcarlo como completado cuando termines.{% endif %}
-          </p>
-        </div>
-        <button type="submit" class="button primary">{{ icon("check" if item.state else "plus", 18) }} {{ "Guardar cambios" if item.state else "Añadir a mi lista" }}</button>
-      </form>
-      {% if item.state %}{{ remove(item) }}{% endif %}
+      {% if item.state %}
+        {{ progress(item, bar=true) }}
+        {{ advance(item, 'entry', 'secondary' if item.state == 'dropped' else 'primary') }}
+        <details class="edit"{% if can_advance(item) != 'yes' and item.state != 'completed' %} open{% endif %}>
+          <summary>Corregir el registro {{ icon("down", 15) }}</summary>
+          {{ record_form() }}
+          {{ remove(item) }}
+        </details>
+      {% else %}
+        <p class="muted">No está en tu lista.</p>
+        <form method="post" action="{{ post_url(item.id) }}" aria-label="Guardar {{ display_title(item) }}">
+          {{ fields_for(item, 'entry') }}
+          <button type="submit" name="action" value="plan" class="button primary add" data-busy="Guardando…">{{ icon("plus", 18) }} Añadir a mi lista</button>
+        </form>
+        <details class="edit">
+          <summary>Ya vi algunos episodios {{ icon("down", 15) }}</summary>
+          {{ record_form() }}
+        </details>
+      {% endif %}
+      {% if item.kind == "tv" %}<p class="hint">Registro de la serie completa. {% if not item.children %}La fuente no la desglosa por temporadas.{% else %}Tus registros por temporada se guardan aparte.{% endif %}</p>{% endif %}
     {% endif %}
   </section>
 {% endmacro %}
 
 {% macro season_list() %}
   <section class="section seasons" id="seasons">
-    <h2>{{ "Temporadas de la serie" if item.parent else "Temporadas" }} <span class="small-count">{{ seasons|length }}</span></h2>
-    {% if not item.parent and item.declared_seasons and item.declared_seasons > seasons|length %}
+    <h2>Temporadas</h2>
+    {% if item.declared_seasons and item.declared_seasons > seasons|length %}
       <p class="muted">La fuente declara {{ item.declared_seasons }} temporadas. Solo se muestran las que tienen serie y posición claras.</p>
     {% endif %}
     <ol class="siblings" role="list">
       {% for season in seasons %}
         <li value="{{ season.ordinal }}">
-          <a class="season-row" href="{{ entry_url(season.id) }}"{% if season.id == item.id %} aria-current="page"{% endif %}>
-            <span class="season-id" aria-hidden="true">T{{ season.ordinal }}</span>
+          <a class="season-row" href="{{ entry_url(season.id) }}">
+            <span class="season-id {{ season.state or '' }}" aria-hidden="true">T{{ season.ordinal }}</span>
             <span class="season-name">
               <strong>Temporada {{ season.ordinal }}</strong>
-              <span class="muted">{% if season.premiere|future %}Prevista · {% endif %}{{ season.premiere|date_es }}
-                {% if season.episodes %} · {{ season.episodes|number }} {{ 'episodio' if season.episodes == 1 else 'episodios' }}{% endif %}
+              <span class="muted">{% if season.premiere|future %}Prevista: {% endif %}{{ season.premiere|date_es }}
+                {%- if season.episodes %}, {{ season.episodes|number }} {{ 'episodio' if season.episodes == 1 else 'episodios' }}{% endif %}
               </span>
             </span>
             {% if season.state %}{{ progress(season) }}{% endif %}
-            {% if season.id == item.id %}<span class="current-label">Actual</span>{% else %}{{ icon("right", 17) }}{% endif %}
+            {{ icon("right", 17) }}
           </a>
         </li>
       {% endfor %}
@@ -79,14 +110,14 @@
 
 {% macro origin() %}
   <details class="section disclosure" id="source">
-    <summary>Procedencia de los datos {{ icon("down", 18) }}</summary>
-    <p>Wikidata · <a href="https://www.wikidata.org/wiki/{{ item.source_id }}" rel="noreferrer">{{ item.source_id }} {{ icon("external", 14) }}</a>
-      · <a href="{{ facts[0].license_url }}" rel="noreferrer">CC0 1.0 {{ icon("external", 14) }}</a></p>
-    <p class="muted">Lectura local del {{ facts[0].retrieved_at[:10]|date_es }}. Los valores derivados se normalizaron o se calcularon a partir de los campos indicados.</p>
+    <summary>Procedencia de los datos {{ icon("down", 17) }}</summary>
+    <p><a href="https://www.wikidata.org/wiki/{{ item.source_id }}" rel="noreferrer">Wikidata {{ item.source_id }} {{ icon("external", 14) }}</a>,
+      <a href="{{ facts[0].license_url }}" rel="noreferrer">CC0 1.0 {{ icon("external", 14) }}</a>.
+      Lectura del {{ facts[0].retrieved_at[:10]|date_es }}. «Derivado» indica un valor normalizado o calculado a partir del campo que se cita.</p>
     <dl class="claims">
       {% for f in facts %}
       <div>
-        <dt>{{ fields.get(f.name, f.name) }} <span>{{ f.source_field }}{% if f.derived %} · Derivado{% endif %}</span></dt>
+        <dt>{{ fields.get(f.name, f.name) }} <span>{{ f.source_field }}{% if f.derived %}, derivado{% endif %}</span></dt>
         <dd{% if f.lang %} lang="{{ f.lang }}"{% endif %}>{{ f|fact_value }}
           {% if f.qualifier and f.qualifier.startswith('Q') %}<span>({{ f.qualifier }})</span>{% endif %}
         </dd>
@@ -97,44 +128,47 @@
 {% endmacro %}
 
 {% block content %}
-  <a class="back" href="{{ results_url() }}">{{ icon('back', 18) }} {{ "Volver a mi lista" if is_list else "Volver al catálogo" }}</a>
-  <div class="entry-title">
-    {{ stamp(item) }}
-    <div>
-      <h1><span lang="{{ (item.series_lang if item.parent else item.title_lang) or 'und' }}">{{ item.series or item.title }}</span>{% if item.ordinal %} · Temporada {{ item.ordinal }}{% endif %}</h1>
-      {% if item.japanese %}<p class="original" lang="ja">{{ item.japanese }}</p>{% endif %}
-      <div class="metadata">
-        <span>{{ kinds[item.kind] }}</span>
-        {% if item.premiere %}<span>{% if item.premiere|future %}Previsto en {% endif %}{{ item.premiere[:4] }}</span>{% endif %}
-        {% if item.episodes %}<span>{{ item.episodes|number }} {{ 'episodio' if item.episodes == 1 else 'episodios' }}{% if item.children %} en la serie{% endif %}</span>{% endif %}
-        {% if item.parent %}<a href="{{ entry_url(item.parent) }}">Ver serie</a>{% endif %}
+  <a class="back" href="{{ results_url() }}">{{ icon('left', 17) }} {{ "Volver a mi lista" if is_list else "Volver al catálogo" }}</a>
+  <div class="entry-layout">
+    <div class="entry-title">
+      {{ spine_of(item, 'large') }}
+      <div>
+        {% if item.parent %}<p class="of-series"><a href="{{ entry_url(item.parent) }}" aria-label="Ver la serie {{ item.series }}">Ver la serie</a></p>{% endif %}
+        <h1>{{ season_title(item) }}</h1>
+        {% if item.japanese %}<p class="original" lang="ja">{{ item.japanese }}</p>{% endif %}
+        <div class="metadata">
+          {% if not item.ordinal %}<span>{{ kinds[item.kind] }}</span>{% endif %}
+          {% if item.premiere %}<span>{% if item.premiere|future %}Previsto en {% endif %}{{ item.premiere[:4] }}</span>{% endif %}
+          {% if item.episodes %}<span>{{ item.episodes|number }} {{ 'episodio' if item.episodes == 1 else 'episodios' }}{% if item.children %} en la serie{% endif %}</span>{% endif %}
+          {% if item.studio %}<span class="studio">{{ item.studio }}</span>{% endif %}
+        </div>
+        {% if item.parent and seasons|length > 1 %}
+          <nav class="switch" aria-label="Temporadas de la serie">{{ strip(seasons, item.series, current=item.id) }}</nav>
+        {% endif %}
       </div>
     </div>
-  </div>
-  {% set reasons = cautions|map(attribute="reason")|list %}
-  {% if cautions %}
-    <aside class="warning" aria-label="Datos por revisar">
-      {% for c in cautions %}<p>{{ icon('warning', 18) }} {{ notes[c.reason] }}</p>{% endfor %}
-      {% for other in twins if other.id %}
-        <a href="{{ entry_url(other.id) }}">Comparar con {{ other.title }} · {{ other.source_id }}{% if other.episodes %} · {{ other.episodes }} episodios{% endif %} {{ icon('right', 15) }}</a>
-      {% endfor %}
-    </aside>
-  {% endif %}
-  <div class="entry-layout">
-    {% if not item.children or item.state %}{{ tracker() }}{% endif %}
+    {{ tracker() }}
     <div class="primary-content">
+      {% if doubts %}
+        <aside class="warning" aria-label="Datos por revisar">
+          {% for c in doubts %}<p>{{ icon('warning', 17) }} {{ notes[c.reason] }}</p>{% endfor %}
+          {% for other in twins if other.id %}
+            <a href="{{ entry_url(other.id) }}">Comparar con {{ other.title }} ({{ other.source_id }}{% if other.episodes %}, {{ other.episodes }} episodios{% endif %})</a>
+          {% endfor %}
+        </aside>
+      {% endif %}
       {% if seasons and not item.parent %}{{ season_list() }}{% endif %}
       <section class="section facts">
-        <h2>{{ "Datos de la temporada" if item.parent else "Ficha técnica" }}</h2>
+        <h2>Datos</h2>
         <dl>
           {% if item.parent %}<div><dt>Título en la fuente</dt><dd lang="{{ item.title_lang or 'und' }}">{{ item.title }}</dd></div>{% endif %}
           <div><dt>Formato</dt><dd>{{ "Temporada de TV" if item.parent else kinds[item.kind] }}</dd></div>
-          {% if item.premiere %}<div><dt>{{ "Estreno previsto" if item.premiere|future else "Estreno" }}</dt>
-            <dd><time datetime="{{ item.premiere }}">{{ item.premiere|date_es }}</time>
+          <div><dt>{{ "Estreno previsto" if item.premiere|future else "Estreno" }}</dt>
+            <dd>{% if item.premiere %}<time datetime="{{ item.premiere }}">{{ item.premiere|date_es }}</time>{% else %}<span class="unknown">Sin confirmar</span>{% endif %}
               {% if not item.parent and 'season_before_start' in reasons %}
                 <span class="date-note">Según Wikidata. Al menos una temporada empieza antes.</span>
               {% endif %}
-            </dd></div>{% endif %}
+            </dd></div>
           {% if item.ending %}
             {% set disputed_end = not item.parent and ('season_after_end' in reasons or 'series_end_outdated' in reasons) %}
             <div><dt>{{ "Final según Wikidata" if disputed_end else "Final" }}</dt>
@@ -146,24 +180,19 @@
           {% if item.declared_seasons and item.kind == "tv" %}
             <div><dt>Temporadas declaradas</dt><dd>{{ item.declared_seasons }}</dd></div>
           {% endif %}
-          {% if item.episodes %}<div><dt>Episodios{% if item.children %} de la serie{% endif %}</dt><dd>{{ item.episodes|number }}</dd></div>{% endif %}
+          <div><dt>Episodios{% if item.children %} de la serie{% endif %}</dt><dd>{% if item.episodes %}{{ item.episodes|number }}{% else %}<span class="unknown">Sin confirmar</span>{% endif %}</dd></div>
           {% for name, labels in [("Estudio",studios),("Género",genres)] %}
             {% if labels %}<div><dt>{{ name }}{% if labels|length > 1 %}s{% endif %}</dt><dd>
-              {% for f in labels %}<span lang="{{ f.lang or 'und' }}">{{ f.value }}</span>{% if not loop.last %} · {% endif %}{% endfor %}
+              {% for f in labels %}<span lang="{{ f.lang or 'und' }}">{{ f.value }}</span>{% if not loop.last %}, {% endif %}{% endfor %}
             </dd></div>{% endif %}
           {% endfor %}
-          <div><dt>Fuente</dt><dd><a href="#source">Wikidata · {{ item.source_id }}</a></dd></div>
+          <div><dt>Fuente</dt><dd><a href="#source">Wikidata {{ item.source_id }}</a></dd></div>
         </dl>
+        {% for c in remarks %}
+          <p class="remark">{{ icon('info', 16) }} {{ notes[c.reason] }}
+            {% if c.reason == 'twin_season' %}{% for other in twins if not other.id %}<a href="https://www.wikidata.org/wiki/{{ other.source_id }}" rel="noreferrer">{{ other.source_id }} {{ icon("external", 13) }}</a> {% endfor %}{% endif %}</p>
+        {% endfor %}
       </section>
-      {% if item.parent and seasons %}{{ season_list() }}{% endif %}
-      {% if aliases %}
-        <details class="section disclosure">
-          <summary>Otros títulos ({{ aliases|length }}) {{ icon("down", 18) }}</summary>
-          <ul class="aliases">
-            {% for name, lang in aliases.items() %}<li lang="{{ lang or 'und' }}">{{ name }}</li>{% endfor %}
-          </ul>
-        </details>
-      {% endif %}
       {% if related %}
         <section class="section">
           <h2>Continuidad</h2>
@@ -172,18 +201,23 @@
           </ul>
         </section>
       {% endif %}
-      {% for group in franchises %}
+      {% for group in franchises if group.members %}
         <section class="section">
-          <h2>Franquicia · <span lang="{{ group.lang }}">{{ group.label }}</span></h2>
+          <h2>Franquicia <span lang="{{ group.lang }}">{{ group.label }}</span></h2>
           <p class="muted">{{ 'Vínculo de la serie' if group.via_parent else 'Franquicia indicada' }} en
             <a href="https://www.wikidata.org/wiki/{{ group.qid }}" rel="noreferrer">Wikidata {{ icon("external", 14) }}</a>.</p>
-          {% if group.members %}
-            <ul class="related" role="list">{% for row in group.members %}{{ related_link(row) }}{% endfor %}</ul>
-          {% endif %}
+          <ul class="related" role="list">{% for row in group.members %}{{ related_link(row) }}{% endfor %}</ul>
         </section>
       {% endfor %}
+      {% if aliases %}
+        <details class="section disclosure">
+          <summary>Otros títulos ({{ aliases|length }}) {{ icon("down", 17) }}</summary>
+          <ul class="aliases">
+            {% for name, lang in aliases.items() %}<li lang="{{ lang or 'und' }}">{{ name }}</li>{% endfor %}
+          </ul>
+        </details>
+      {% endif %}
       {{ origin() }}
     </div>
-    {% if item.children and not item.state %}{{ tracker() }}{% endif %}
   </div>
 {% endblock %}

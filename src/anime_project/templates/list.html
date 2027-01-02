@@ -1,54 +1,34 @@
 {% extends "base.html" %}
-{% from "components.html" import stamp, fields_for, progress, remove with context %}
-{% set heading = "Mi lista" if is_list else "Explorar anime" %}
+{% from "components.html" import spine_of, fields_for, season_title, metadata, progress, advance, strip, remove, select, pager with context %}
+{% set filtered = filters.q or filters.year or filters.kind or filters.quarter %}
+{% set heading = "Mi lista" if is_list else "Resultados" if filters.q else "Explorar" %}
 {% block title %}{{ heading }}{% if filters.q %} · {{ filters.q }}{% endif %}{% if results.page > 1 %} · Página {{ results.page }}{% endif %}{% endblock %}
-
-{% macro select_filter(name, label, options, selected_value, default) %}
-  <div class="field">
-    <label for="{{ name }}">{{ label }}</label>
-    <div class="select-wrap">
-      <select id="{{ name }}" name="{{ name }}">
-        <option value="">{{ default }}</option>
-        {% for key, text in options %}<option value="{{ key }}"{% if key == selected_value %} selected{% endif %}>{{ text }}</option>{% endfor %}
-      </select>
-      {{ icon("down", 15) }}
-    </div>
-  </div>
-{% endmacro %}
 
 {% macro search_panel() %}
   <search>
     <form class="search-form" method="get" action="{{ url_for('watchlist' if is_list else 'catalog') }}" aria-label="Buscar en {{ 'mi lista' if is_list else 'el catálogo' }}">
       {% if filters.state %}<input type="hidden" name="state" value="{{ filters.state }}">{% endif %}
-      <div class="field term">
-        <label for="q">Título o alias</label>
-        <div class="input-wrap">
-          {{ icon("search", 21) }}
-          <input type="search" id="q" name="q" maxlength="{{ max_query }}" value="{{ filters.q }}" placeholder="Español, inglés o japonés"
-                 spellcheck="false" autocorrect="off" autocapitalize="none" enterkeyhint="search">
+      <div class="term">
+        <label for="q">Título en español, inglés o japonés</label>
+        <div class="term-line">
+          {{ icon("search", 22) }}
+          <input type="search" id="q" name="q" maxlength="{{ max_query }}" value="{{ filters.q }}"
+                 spellcheck="false" autocorrect="off" autocapitalize="none" autocomplete="off" enterkeyhint="search">
+          <button class="button primary" type="submit">Buscar</button>
         </div>
       </div>
-      {{ select_filter("kind", "Formato", kinds.items(), filters.kind, "Todos") }}
-      <div class="field">
-        <label for="year">Año de estreno</label>
-        <div class="select-wrap">
-          <select id="year" name="year">
-            <option value="">Todos</option>
-            {% for year in years %}<option value="{{ year }}"{% if filters.year == year %} selected{% endif %}>{{ year }}</option>{% endfor %}
-            {% if filters.year and filters.year not in years %}<option selected value="{{ filters.year }}">{{ filters.year }}</option>{% endif %}
-          </select>
-          {{ icon("down", 15) }}
-        </div>
+      <div class="filters">
+        {{ select("kind", "Formato", kinds.items(), filters.kind, "Todos") }}
+        {{ select("year", "Año", years, filters.year, "Todos") }}
+        {{ select("quarter", "Estación", quarters.items(), filters.quarter, "Todas") }}
+        <button class="apply" type="submit">Aplicar filtros</button>
       </div>
-      {{ select_filter("quarter", "Estación en Japón", quarters.items(), filters.quarter, "Todas") }}
-      <button class="button primary" type="submit">Buscar {{ icon("right", 17) }}</button>
     </form>
   </search>
 {% endmacro %}
 
 {% macro sort_links() %}
   <nav class="sort" aria-label="Orden de los resultados">
-    {{ icon("sort", 19) }}
     {% for key, text in order.items() %}
       <a href="{{ results_url(sort=key,page=1) }}"{% if selected == key %} aria-current="page"{% endif %}>{{ text }}</a>
     {% endfor %}
@@ -58,49 +38,29 @@
 {% macro listing(item) %}
   {% set title = display_title(item) %}
   {% set tabs = shortcuts.get(item.id, []) %}
-  <li class="result" id="row-{{ item.id }}">
-    {{ stamp(item) }}
+  <li class="result{% if item.parent %} of-season{% endif %}" id="row-{{ item.id }}">
+    {{ spine_of(item) }}
     <div class="result-body">
-      <h2><a href="{{ entry_url(item.id) }}">
-        <span lang="{{ (item.series_lang if item.parent else item.title_lang) or 'und' }}">{{ item.series or item.title }}</span>{% if item.ordinal %} · Temporada {{ item.ordinal }}{% endif %}
-        {% if item.caution %}<span class="warning-inline">{{ icon('warning', 17) }}<span class="sr-only">Revisar datos</span></span>{% endif %}
-        <span class="open-arrow">{{ icon("right", 18) }}</span>
-      </a></h2>
+      <h2><a href="{{ entry_url(item.id) }}">{{ season_title(item) }}</a>
+        {% if item.caution %}<span class="doubt">{{ icon('warning', 15) }} Datos por revisar</span>{% endif %}</h2>
       {% if item.japanese %}<p class="original" lang="ja">{{ item.japanese }}</p>{% endif %}
-      <div class="metadata">
-        <span>{{ kinds[item.kind] }}</span>
-        {% if item.premiere %}<span>{% if item.premiere|future %}Previsto en {% endif %}{{ item.premiere[:4] }}</span>{% endif %}
-        {% if item.episodes %}<span>{{ item.episodes|number }} {{ 'episodio' if item.episodes == 1 else 'episodios' }}</span>{% endif %}
-        {% if item.studio %}<span>{{ item.studio }}</span>{% endif %}
-      </div>
+      {{ metadata(item) }}
     </div>
     <div class="result-actions">
       {% if item.state %}
         {{ progress(item) }}
-        {% if is_list and item.state != "completed" %}
-          <form method="post" action="{{ post_url(item.id) }}" aria-label="Avanzar en {{ title }}">
-            {{ fields_for(item) }}
-            <button type="submit" name="action" value="advance" class="button secondary increment" aria-label="Sumar 1 episodio a {{ title }}">{{ icon("plus", 16) }} 1 episodio</button>
-          </form>
-        {% endif %}
+        {% if is_list and item.state != 'dropped' %}{{ advance(item) }}{% endif %}
       {% elif tabs %}
         <div class="shortcuts">
-          <p>{{ tabs|length }} {{ 'temporada' if tabs|length == 1 else 'temporadas' }} en catálogo</p>
-          <div class="season-links">
-            {% for child in tabs[:4] %}
-              <a href="{{ entry_url(child.id) }}" class="season-link {{ child.state or '' }}"
-                 aria-label="T{{ child.ordinal }} · {{ title }}, temporada {{ child.ordinal }}{% if child.state %}, {{ states[child.state] }}{% endif %}">T{{ child.ordinal }}</a>
-            {% endfor %}
-            {% if tabs|length > 4 %}<a class="season-link more" href="{{ entry_url(item.id, 'seasons') }}"
-                  aria-label="+{{ tabs|length - 4 }} temporadas de {{ title }}">+{{ tabs|length - 4 }}</a>{% endif %}
-          </div>
+          <p>{{ tabs|length }} {{ 'temporada' if tabs|length == 1 else 'temporadas' }}</p>
+          {{ strip(tabs, title, limit=4, more=entry_url(item.id, 'seasons')) }}
         </div>
       {% elif item.has_record %}
         <a class="button secondary" href="{{ url_for('watchlist') }}">Revisar registro</a>
       {% else %}
         <form method="post" action="{{ post_url(item.id) }}" aria-label="Guardar {{ title }}">
           {{ fields_for(item) }}
-          <button type="submit" name="action" value="plan" class="button secondary add" aria-label="Añadir a mi lista · {{ title }}">{{ icon("plus", 17) }} Añadir a mi lista</button>
+          <button type="submit" name="action" value="plan" class="button quiet add" data-busy="Guardando…" aria-label="Añadir a mi lista: {{ title }}">{{ icon("plus", 17) }} Añadir</button>
         </form>
       {% endif %}
     </div>
@@ -110,51 +70,86 @@
 {% macro retired(item) %}
   <li class="retired" id="row-{{ item.saved_id }}">
     <h2>{{ item.saved_title }}</h2>
-    <p>{{ kinds[item.saved_kind] }}{% if item.saved_ordinal %} {{ item.saved_ordinal }}{% endif %} · {{ states[item.state] }} · {{ item.seen }} episodios vistos</p>
+    <p>{{ kinds[item.saved_kind] }}{% if item.saved_ordinal %} {{ item.saved_ordinal }}{% endif %}, {{ states[item.state] }}, {{ item.seen }} episodios vistos</p>
     <p>La ficha cambió de alcance o ya no está disponible. Conservamos tu progreso por separado.</p>
-    <p class="muted">{{ item.saved_provider }} · {{ item.saved_source }} · {{ item.saved_field }} · {{ item.saved_license }} · {{ item.saved_at[:10]|date_es }}</p>
+    <p class="muted">{{ item.saved_provider }} {{ item.saved_source }}, {{ item.saved_field }}, {{ item.saved_license }}, {{ item.saved_at[:10]|date_es }}</p>
     {{ remove(item, 'results') }}
   </li>
 {% endmacro %}
 
 {% block content %}
-  <div class="page-title">
-    <h1>{{ heading }}</h1>
-    {% if filters.q or filters.year or filters.kind or filters.quarter %}
-      <a class="quiet-link" href="{{ results_url(q='',year='',kind='',quarter='',page=1,sort='') }}">{{ icon("close", 16) }} Limpiar filtros</a>
+  {% if is_list %}
+    <div class="page-title">
+      <h1>Mi lista</h1>
+      <p class="page-links">
+        <a href="{{ url_for('import_start') }}">Importar</a>
+        {% if g.totals.all or waiting %}<a href="{{ url_for('export_list') }}" download>Exportar</a>{% endif %}
+      </p>
+    </div>
+    {% if waiting.pending %}
+      <p class="aside-line">{{ waiting.pending|number }} {{ 'obra importada está' if waiting.pending == 1 else 'obras importadas están' }} por identificar.
+        <a href="{{ url_for('import_pending') }}">Revisar</a></p>
     {% endif %}
-  </div>
-  {% if is_list and g.totals.all %}
-    <nav class="states" aria-label="Estado de visionado">
-      {% for key, text in [("", "Todo"), ("watching", "Viendo"), ("planned", "Por ver"), ("completed", "Completado")] %}
-        <a href="{{ results_url(state=key,page=1) }}"{% if filters.state == key %} aria-current="page"{% endif %}>
-          {{ text }} <span>{{ g.totals[key or 'all'] }}</span>
-        </a>
-      {% endfor %}
-    </nav>
+    {% if g.totals.all %}
+      <nav class="states" aria-label="Estado de visionado">
+        <a href="{{ results_url(state='',page=1) }}"{% if not filters.state %} aria-current="page"{% endif %}>Todo <span>{{ g.totals.all|number }}</span></a>
+        {% for key, text in states.items() if g.totals[key] or key in ('watching', 'planned', 'completed') or filters.state == key %}
+          <a href="{{ results_url(state=key,page=1) }}"{% if filters.state == key %} aria-current="page"{% endif %}>{{ text }} <span>{{ g.totals[key]|number }}</span></a>
+        {% endfor %}
+      </nav>
+    {% endif %}
+  {% elif pristine %}
+    <div class="opening"><h1>Busca un anime y elige la temporada</h1></div>
+  {% else %}
+    <h1 class="sr-only">{{ heading }}{% if filters.q %} para «{{ filters.q }}»{% endif %}</h1>
   {% endif %}
   {% if is_list and not g.totals.all %}
     <div class="empty">
-      {{ icon("list", 42) }}
       <h2>Aún no guardaste ningún anime</h2>
-      <p>Busca un título y elige la temporada que quieres ver. Aquí podrás retomar tu progreso.</p>
-      <a class="button primary" href="{{ url_for('catalog') }}">Explorar anime {{ icon("right", 17) }}</a>
+      <p>Busca un título, abre la temporada que estás viendo y añádela. Aquí verás por qué episodio vas.</p>
+      <p class="choices"><a class="button primary" href="{{ url_for('catalog') }}">Explorar el catálogo</a>
+        <a class="button quiet" href="{{ url_for('import_start') }}">Importar mi lista de MyAnimeList</a></p>
     </div>
   {% else %}
     {% if is_list %}
-      <details class="list-search disclosure"{% if filters.q or filters.year or filters.kind or filters.quarter %} open{% endif %}>
-        <summary>{{ icon('search', 18) }} Buscar y filtrar mi lista {{ icon('down', 15) }}</summary>
+      <details class="list-search disclosure"{% if filtered %} open{% endif %}>
+        <summary>Buscar y filtrar {{ icon('down', 15) }}</summary>
         {{ search_panel() }}
       </details>
     {% else %}
       {{ search_panel() }}
     {% endif %}
+    {% if resume %}
+      <section class="resume" aria-labelledby="resume-title">
+        <div class="resume-head"><h2 id="resume-title">Seguir viendo</h2>
+          {% if g.totals.watching > resume|length %}<a href="{{ url_for('watchlist', state='watching') }}">Ver las {{ g.totals.watching|number }}</a>{% endif %}</div>
+        <ul role="list">
+          {% for item in resume %}
+            <li>
+              {{ spine_of(item) }}
+              <div><a href="{{ entry_url(item.id) }}">{{ season_title(item) }}</a>
+                <p class="muted">{{ item.seen|number }}{% if item.episodes %} de {{ item.episodes|number }}{% endif %} episodios vistos</p></div>
+              {{ advance(item, 'home') }}
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+    {% if results.missing_season %}
+      <p class="aside-line">La temporada {{ results.missing_season }} no está identificada en esta copia. Estas son las fichas de la serie.</p>
+    {% endif %}
+    {% if results.match == 'words' %}
+      <p class="aside-line">Nadie usa ese título exacto. Estas fichas contienen todas las palabras.</p>
+    {% elif results.match == 'similar' %}
+      <p class="aside-line">No hay ningún título con «{{ filters.q }}». Estos se le parecen.</p>
+    {% endif %}
     <div class="results-head">
-      <p><strong>{{ results.total|number }}</strong> {{ 'resultado' if results.total == 1 else 'resultados' }}</p>
+      <p><strong>{{ results.total|number }}</strong> {{ 'ficha' if results.total == 1 else 'fichas' }}
+        {% if filtered %}<a class="quiet-link" href="{{ results_url(q='',year='',kind='',quarter='',page=1,sort='') }}">{{ "Quitar filtros" if filters.year or filters.kind or filters.quarter else "Borrar la búsqueda" }}</a>{% endif %}</p>
       {% if results.total > 1 %}
         {{ sort_links() }}
         <details class="compact-sort">
-          <summary><span class="sr-only">Ordenar por </span>{{ order[selected] }} {{ icon("down", 15) }}</summary>
+          <summary><span class="sr-only">Ordenar por </span>{{ order[selected] }} {{ icon("down", 14) }}</summary>
           {{ sort_links() }}
         </details>
       {% endif %}
@@ -165,19 +160,17 @@
         {% if item.id %}{{ listing(item) }}{% else %}{{ retired(item) }}{% endif %}
       {% endfor %}
     </ul>
-    {% if results.pages > 1 %}
-      <nav class="pages" aria-label="Páginas de resultados">
-        {% if results.page > 1 %}<a rel="prev" href="{{ results_url(page=results.page - 1) }}">{{ icon("left", 17) }} Anterior</a>{% endif %}
-        <span>Página {{ results.page }} de {{ results.pages }}</span>
-        {% if results.page < results.pages %}<a rel="next" href="{{ results_url(page=results.page + 1) }}">Siguiente {{ icon("right", 17) }}</a>{% endif %}
-      </nav>
-    {% endif %}
+    {% macro page_link(n) %}{{ results_url(page=n) }}{% endmacro %}
+    {{ pager(results.page, results.pages, page_link, "Páginas de resultados") }}
     {% else %}
       <div class="empty">
-        {{ icon("search", 38) }}
         <h2>Sin coincidencias{% if filters.q %} para «{{ filters.q }}»{% endif %}</h2>
-        <p>Prueba con parte del título, otro idioma o menos filtros.</p>
-        <a class="button secondary" href="{{ url_for('watchlist' if is_list else 'catalog') }}">Ver {{ 'toda mi lista' if is_list else 'todo el catálogo' }}</a>
+        {% if filters.year or filters.kind or filters.quarter or filters.state %}
+          <p>Hay filtros activos. Quítalos para buscar en {{ 'toda tu lista' if is_list else 'todo el catálogo' }}.</p>
+        {% else %}
+          <p>Prueba con menos palabras o con el título original. El catálogo es parcial: puede que todavía no esté.</p>
+        {% endif %}
+        <a class="button secondary" href="{{ url_for('watchlist' if is_list else 'catalog', q=filters.q if (filters.year or filters.kind or filters.quarter or filters.state) else None) }}">{{ 'Quitar los filtros' if (filters.year or filters.kind or filters.quarter or filters.state) else 'Ver toda mi lista' if is_list else 'Ver todo el catálogo' }}</a>
       </div>
     {% endif %}
   {% endif %}

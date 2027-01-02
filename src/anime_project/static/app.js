@@ -1,8 +1,7 @@
 // Progressive enhancements. Search, navigation, edits and confirmation also work without JS.
 const tracker = document.querySelector("[data-track]");
 if (tracker) {
-  const state = tracker.elements.state;
-  const seen = tracker.elements.seen;
+  const {state, seen} = tracker.elements;
   const total = Number(seen.dataset.total);
   const controls = tracker.querySelectorAll("[data-step]");
 
@@ -14,13 +13,12 @@ if (tracker) {
         : seen.valueAsNumber >= Number(seen.max);
     }
   };
+  // Paused and dropped are decisions of the viewer: a count does not undo them unless it reaches the end.
   const reflectCount = () => {
     if (seen.validity.valid) {
-      if (total && seen.valueAsNumber === total) {
-        state.value = "completed";
-      } else if (seen.valueAsNumber > 0 || state.value === "completed") {
-        state.value = "watching";
-      }
+      if (total && seen.valueAsNumber === total) state.value = "completed";
+      else if (state.value === "completed") state.value = "watching";
+      else if (state.value === "planned" && seen.valueAsNumber > 0) state.value = "watching";
     }
     updateControls();
   };
@@ -63,6 +61,8 @@ if (notice) {
   });
 }
 
+// A second press of the same button must not count two episodes.
+const waiting = new Map();
 for (const form of document.querySelectorAll('form[method="post"]')) {
   form.addEventListener("submit", (event) => {
     if (form.hasAttribute("aria-busy")) {
@@ -70,10 +70,18 @@ for (const form of document.querySelectorAll('form[method="post"]')) {
       return;
     }
     form.setAttribute("aria-busy", "true");
+    const button = event.submitter;
+    if (button?.dataset.busy) {
+      waiting.set(button, [...button.childNodes]);
+      // The name and value of the button travel with this submission: change only what it says.
+      button.replaceChildren(button.dataset.busy);
+    }
   });
 }
 window.addEventListener("pageshow", (event) => {
   for (const form of document.querySelectorAll("form[aria-busy]")) form.removeAttribute("aria-busy");
+  for (const [button, content] of waiting) button.replaceChildren(...content);
+  waiting.clear();
   // A page from the back-forward cache might contain stale episode counts and write tokens.
   if (event.persisted) location.reload();
 });

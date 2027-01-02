@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Importar{% endblock %}
+{% block content %}
+  <a class="back" href="{{ url_for('watchlist') }}">{{ icon('left', 17) }} Volver a mi lista</a>
+  <div class="reading">
+    <h1>Importar una lista</h1>
+    {% if problem %}<p class="warning" role="alert" id="problem">{{ icon('warning', 17) }} {{ problem }}</p>{% endif %}
+    {% if draft %}
+      <p class="aside-line">Tienes una importación sin confirmar del {{ draft.created_at[:10]|date_es }}. <a href="{{ url_for('import_preview') }}">Ver la vista previa</a></p>
+    {% endif %}
+    {% if waiting.pending %}
+      <p class="aside-line">{{ waiting.pending|number }} {{ 'obra está' if waiting.pending == 1 else 'obras están' }} por identificar. <a href="{{ url_for('import_pending') }}">Revisar</a></p>
+    {% endif %}
+    <form class="upload" method="post" action="{{ url_for('import_file') }}" enctype="multipart/form-data" aria-label="Elegir archivo">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <div class="field">
+        <label for="file">Archivo de MyAnimeList o de Anime Project</label>
+        <input id="file" name="file" type="file" required accept=".xml,.gz,.json,application/xml,text/xml,application/gzip,application/json"
+               aria-describedby="file-hint{% if problem %} problem{% endif %}"{% if problem %} aria-invalid="true"{% endif %}>
+        <p class="hint" id="file-hint">XML, XML.GZ o JSON, hasta {{ max_mb }} MB. Se lee en este equipo y no se envía a ningún sitio.</p>
+      </div>
+      <button class="button primary" type="submit" data-busy="Leyendo el archivo…">Ver qué se importará</button>
+    </form>
+    <section class="section">
+      <h2>De dónde sacar el archivo</h2>
+      <p>En MyAnimeList, abre tu lista con la sesión iniciada y elige «Export». Descargarás un archivo
+        <strong>animelist</strong> terminado en <strong>.xml.gz</strong>. No hace falta descomprimirlo.</p>
+      <p>AniList, Kitsu y otros sitios tienen herramientas que guardan la lista en ese mismo formato. Aquí nunca te pediremos la contraseña de otro sitio.</p>
+    </section>
+    <section class="section">
+      <h2>Qué se guarda</h2>
+      <p>Estado, episodios vistos, nota, fechas y veces revista. Antes de guardar nada verás una vista previa.
+        Las obras que no se puedan identificar con seguridad quedan pendientes, con todos sus datos, para que elijas tú la ficha.</p>
+      <p>Si importas el mismo archivo otra vez, no se duplica nada.</p>
+    </section>
+  </div>
+{% endblock %}

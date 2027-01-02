@@ -8,19 +8,29 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
+from xml.sax.saxutils import escape
 
 from playwright.sync_api import Page, expect, sync_playwright
 from waitress import create_server, wasyncore
 
 from anime_project import audit, library, release
-from anime_project.web import create_app
+from anime_project.web import UPLOAD, create_app
+
+WIDTHS = (320, 360, 390, 768, 1024, 1440, 1920)
 
 
 @contextmanager
 def serve(root):
     channels = {}
-    server = create_server(create_app(root), host="127.0.0.1", port=0, map=channels, asyncore_loop_timeout=1)
+    server = create_server(
+        create_app(root),
+        host="127.0.0.1",
+        port=0,
+        map=channels,
+        asyncore_loop_timeout=1,
+        max_request_body_size=4 * UPLOAD,
+    )
     thread = Thread(target=server.run, daemon=True)
     thread.start()
     try:
@@ -38,7 +48,7 @@ def examples(path):
         # Prefer a stable id. Fall back to another multi-season work after a catalogue change.
         selection = db.execute("""
           SELECT p.id, p.japanese, p.title, p.premiere, first.id AS first, second.id AS second,
-                 first.episodes, f.value AS alias
+                 first.episodes, second.episodes AS more, f.value AS alias
           FROM entry p JOIN entry first ON first.parent=p.id AND first.ordinal=1
           JOIN entry second ON second.parent=p.id AND second.ordinal=2
           JOIN fact f ON f.entity_id=p.id AND f.name LIKE 'title_%' AND f.lang='en'
@@ -51,7 +61,10 @@ def examples(path):
         for label, sql in {
             "long": "SELECT id FROM entry WHERE parent IS NULL ORDER BY length(title) DESC,id",
             "unknown": "SELECT id FROM entry WHERE kind='season' AND episodes IS NULL ORDER BY id",
-            "conflict": "SELECT id FROM caution WHERE reason='episode_count' ORDER BY id",
+            "conflict": "SELECT id FROM caution WHERE level='warning' ORDER BY id",
+            "film": "SELECT id FROM entry WHERE kind='movie' AND studio IS NOT NULL ORDER BY id",
+            "seasons": """SELECT parent FROM entry WHERE parent IS NOT NULL GROUP BY parent
+               ORDER BY count(*) DESC, parent""",
             "franchise": """SELECT a.entity_id FROM fact a JOIN fact b ON a.value=b.value
                AND a.entity_id<>b.entity_id JOIN entry e ON e.id=b.entity_id
                WHERE a.qualifier='franchise' AND b.qualifier='franchise' AND e.parent IS NULL
@@ -110,16 +123,33 @@ class Review:
             context.close()
 
     def inspect(self, page: Page, label, *, scan=True, capture=True):
+        page.wait_for_load_state("load")  # after a form, the text can be there before the styles
         width = page.viewport_size["width"]
         name = f"{label}-{width}"
         self.views += 1
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
         assert page.locator("h1").count() == 1, name
         assert not page.evaluate("""() => Array.from(document.querySelectorAll(
-            'button, input, select, .season-link, .states a, .tracker, h1, h2')).some(el => {
+            'button, input, select, .season-link, .states a, .tracker, .spine, .candidate, h1, h2')).some(el => {
             const box = el.getBoundingClientRect();
             return box.width && (box.right > innerWidth + .5 || box.left < -.5);
         })"""), name
+        small = page.evaluate("""() => Array.from(document.querySelectorAll(
+            '.button, .step, .apply, .season-link, .season-row, .candidate, summary, select, main nav a, header a, .back, '
+            + 'input:not([type=hidden], [type=radio]), .undo, [data-dismiss]')).filter(el => {
+            const box = el.getBoundingClientRect();
+            return box.width > 1 && !el.matches('.sr-only, .skip-link') && (box.height < 43.5 || box.width < 24);
+        }).map(el => el.className + ' ' + el.textContent.trim().slice(0, 30))""")
+        assert not small, (name, small)
+        # Text that leaves its own block ends up under its neighbour, even when the page does not scroll.
+        loose = page.evaluate("""() => Array.from(document.querySelectorAll('main :is(span, a, p, strong, h1, h2, dd)'))
+          .filter(el => {
+            const block = el.parentElement.closest('div, li, section, form, dl, td');
+            const box = el.getBoundingClientRect();
+            return block && box.width > 1 && !el.closest('.spine, .sr-only, .compact-sort')
+              && box.right > block.getBoundingClientRect().right + 1;
+        }).map(el => el.className + ' ' + el.textContent.trim().slice(0, 40))""")
+        assert not loose, (name, loose)
         if capture and self.shots:
             page.screenshot(path=self.shots / (name + ".png"), animations="disabled")
         if scan and self.script:
@@ -188,7 +218,7 @@ def navigate(page, info, review, width):
     page.locator("#year").select_option(info["premiere"][:4])
     quarter = (int(info["premiere"][5:7]) + 2) // 3
     page.locator("#quarter").select_option(str(quarter))
-    page.locator(".search-form button").click()
+    page.locator(".apply").click()
     wait_filters(page, q=info["japanese"], kind="tv", year=info["premiere"][:4], quarter=str(quarter))
     expect(row).to_be_visible()
     review.inspect(page, "search")
@@ -213,8 +243,16 @@ def navigate(page, info, review, width):
     review.inspect(page, "source")
 
 
+def edit(page):
+    """Open the whole form unless it is already open."""
+    if page.locator(".edit").get_attribute("open") is None:
+        page.locator(".edit > summary").click()
+
+
 def track(page, info, review):
     seen = page.locator("#seen")
+    edit(page)
+    review.inspect(page, "first-record")
     seen.fill(str(info["episodes"] + 1))
     assert not seen.evaluate("e => e.validity.valid")
     seen.fill("0")
@@ -223,18 +261,26 @@ def track(page, info, review):
     page.locator(".tracker-form [type=submit]").click()
     expect(page.locator(".notice")).to_contain_text("guardado")
     expect(seen).to_have_value("1")
-    review.inspect(page, "saved", scan=False)
+    review.inspect(page, "saved")
+    page.locator(".undo").click()
+    expect(page.locator(".notice")).to_contain_text("Cambio deshecho")
+    expect(page.locator(".tracker .add")).to_be_visible()
+    expect(page.locator(".undo")).to_have_count(0)
+    page.locator(".tracker .add").click()
+    # Two quick presses are one episode.
+    page.locator(".tracker .increment").dblclick()
+    expect(page.locator(".tracker .episode-count")).to_contain_text("1 /")
     page.locator("[data-dismiss]").click()
-    page.locator(f'.season-row[href*="{info["second"]}"]').click()
+    page.locator(f'.switch .season-link[href*="{info["second"]}"]').click()
     expect(seen).to_have_value("0")
-    page.locator(".tracker-form [type=submit]").click()
+    page.locator(".tracker .add").click()
     expect(page.locator(".notice")).to_contain_text("Por ver")
     page.locator('.main-nav [href="/list"]').click()
     expect(page.locator(".result")).to_have_count(2)
     review.inspect(page, "list")
     page.locator(".list-search summary").click()
     page.locator("#q").fill(info["japanese"] + " T1")
-    page.locator(".search-form button").click()
+    page.locator(".term-line button").click()
     expect(page.locator(".result")).to_have_count(1)
     expect(page.locator("#q")).to_be_visible()
     page.locator(".quiet-link").click()
@@ -244,6 +290,12 @@ def track(page, info, review):
     expect(row.locator(".episode-count")).to_contain_text("2 /")
     expect(row.locator(".notice")).to_be_visible()
     review.inspect(page, "advance")
+    page.goto("/")
+    resume = page.locator(".resume li")
+    expect(resume).to_have_count(1)
+    expect(resume).to_contain_text("2 de")
+    review.inspect(page, "resume")
+    page.goto("/list")
     page.locator('.states a[href*="state=planned"]').click()
     expect(page.locator(".result")).to_have_count(1)
     expect(page.locator(".result")).to_have_attribute("id", "row-" + info["second"])
@@ -251,11 +303,23 @@ def track(page, info, review):
     page.locator('.states a[href*="state=watching"]').click()
     row.locator("h2 a").click()
     expect(seen).to_have_value("2")
+    edit(page)
+    page.locator(".more-fields summary").click()
+    page.locator("#score").fill("8.5")
+    page.locator("#started").fill("2024-01-31")
     page.locator("#state").select_option("completed")
     expect(seen).to_have_value(str(info["episodes"]))
+    page.locator('[data-step="-1"]').click()
+    expect(page.locator("#state")).to_have_value("watching")
+    page.locator("#state").select_option("paused")
+    page.locator('[data-step="1"]').click()
+    expect(page.locator("#state")).to_have_value("completed")
+    review.inspect(page, "details")
     page.locator(".tracker-form [type=submit]").click()
     expect(page.locator(".notice")).to_contain_text("completado")
+    expect(page.locator("#tracking .progress")).to_contain_text("Nota 8.5")
     expect(page.locator("#tracking progress")).to_have_attribute("value", str(info["episodes"]))
+    edit(page)
     page.locator(".remove summary").click()
     expect(page.locator(".remove form")).to_be_visible()
     page.locator("[data-dismiss]").click()
@@ -268,11 +332,104 @@ def track(page, info, review):
     expect(page.locator(".result")).to_have_attribute("id", "row-" + info["second"])
 
 
+def listing(*rows):
+    """An invented list in the format of MyAnimeList."""
+    fields = ("series_animedb_id", "series_title", "series_type", "series_episodes",
+              "my_watched_episodes", "my_status", "my_score")  # fmt: skip
+    body = "".join(
+        "<anime>"
+        + "".join(f"<{f}>{escape(str(v))}</{f}>" for f, v in zip(fields, r, strict=True))
+        + "</anime>"
+        for r in rows
+    )
+    return f'<?xml version="1.0" encoding="UTF-8"?><myanimelist>{body}</myanimelist>'.encode()
+
+
+def transfer(page, info, review):
+    """Choose a file, look at the preview, confirm, and give an entry to what was not clear."""
+    page.goto("/list")
+    page.locator('.empty a[href="/import"]').click()
+    review.inspect(page, "import")
+    file = {"name": "animelist.xml", "mimeType": "text/xml"}
+    page.locator("#file").set_input_files({**file, "buffer": b"<myanimelist><anime>"})
+    page.locator(".upload button").click()
+    expect(page.locator("#problem")).to_contain_text("incompleto")
+    review.inspect(page, "import-error")
+    rows = [
+        (999000001, info["alias"] + " Season 2", "TV", info["more"] or 0, 1, "Watching", 8),
+        (
+            999000002,
+            "An invented work with a very long name that no catalogue has " * 3,
+            "TV",
+            12,
+            5,
+            "Dropped",
+            3,
+        ),
+        (999000003, info["title"], "TV", 999, 3, "On-Hold", 0),
+    ]
+    page.locator("#file").set_input_files({**file, "buffer": listing(*rows)})
+    page.locator(".upload button").click()
+    expect(page.locator("h1")).to_have_text("Vista previa")
+    review.inspect(page, "import-preview")
+    page.locator(".states a").last.click()
+    review.inspect(page, "import-preview-pending")
+    page.locator(".confirm .primary").click()
+    page.wait_for_url("/import/pending")
+    expect(page.locator(".notice")).to_contain_text("Importación terminada")
+    review.inspect(page, "import-pending")
+    before = page.locator(".pending > li").count()
+    page.locator(".pending .button.quiet").first.click()
+    page.locator("#q").fill(info["japanese"] + " T1")
+    page.locator(".term-line button").click()
+    expect(page.locator(".result")).to_have_count(1)
+    review.inspect(page, "import-choose")
+    page.locator(".result button").click()
+    page.wait_for_url("/import/pending")
+    expect(page.locator(".pending > li")).to_have_count(before - 1)
+    page.goto("/list")
+    expect(page.locator("#row-" + info["first"])).to_contain_text("5 /")
+    with page.expect_download() as download:
+        page.locator('a[href="/export"]').click()
+    assert download.value.suggested_filename.endswith(".json")
+
+
+def matrix(page, info, review):
+    """The same pages with progress in the list at every width, and with the text at twice its size."""
+    routes = {
+        "home": "/",
+        "search": "/?" + urlencode({"q": info["alias"]}),
+        "filters": "/?kind=movie&year=2016&quarter=3",
+        "nothing": "/?q=zzzzzzzzzzzzzzz",
+        "series": "/anime/" + info["id"],
+        "season": "/anime/" + info["first"],
+        "seasons": "/anime/" + info["seasons"],
+        "long": "/anime/" + info["long"],
+        "film": "/anime/" + info["film"],
+        "list": "/list",
+        "import": "/import",
+        "preview": "/import/preview",
+        "pending": "/import/pending",
+        "about": "/about",
+    }
+    for width in WIDTHS:
+        page.set_viewport_size({"width": width, "height": 850})
+        for name, route in routes.items():
+            page.goto(route)
+            review.inspect(page, "size-" + name, scan=width in (320, 1920))
+    for width in (768, 1440):
+        page.set_viewport_size({"width": width, "height": 850})
+        for name, route in routes.items():
+            page.goto(route)
+            page.evaluate("document.documentElement.style.fontSize = '200%'")
+            review.inspect(page, "text-200-" + name, scan=False)
+
+
 def extra_views(page, info, review):
     page.goto("/list")
     expect(page.locator(".empty")).to_be_visible()
     review.inspect(page, "empty-list")
-    page.locator(".about-link").click()
+    page.locator(".foot a").click()
     page.wait_for_url("/about")
     review.inspect(page, "about")
     page.locator(".overview a").first.click()
@@ -306,6 +463,7 @@ def without_js(page, info, review):
     expect(page.locator(".result")).to_have_attribute("id", "row-" + info["second"])
     page.locator(".result h2 a").click()
     expect(page.locator("#state")).to_have_value("planned")
+    edit(page)
     page.locator("#state").select_option("watching")
     page.locator("#seen").fill("1")
     page.locator(".tracker-form [type=submit]").click()
@@ -313,10 +471,11 @@ def without_js(page, info, review):
     expect(page.locator("#seen")).to_have_value("1")
     page.goto("/")
     page.locator("#q").fill(info["japanese"] + " T2")
-    page.locator(".search-form button").click()
+    page.locator(".term-line button").click()
     expect(page.locator("#row-" + info["second"])).to_be_visible()
     page.goto("/anime/" + info["unknown"])
     expect(page.locator("#hint")).to_contain_text("Sin total confirmado")
+    edit(page)
     page.locator("#state").select_option("watching")
     page.locator("#seen").fill("101")
     page.locator(".tracker-form [type=submit]").click()
@@ -325,20 +484,19 @@ def without_js(page, info, review):
     review.inspect(page, "unknown-no-js", scan=False)
 
 
-def run(browser, review, path, info, width):
+@contextmanager
+def profile(path):
     with TemporaryDirectory(prefix="anime-browser-") as tmp:
         root = Path(tmp)
         (root / "a").mkdir()
         shutil.copyfile(path, root / "a" / "catalog.sqlite")
         (root / "current").write_text("a", encoding="ascii")
+        yield root
+
+
+def run(browser, review, path, info, width):
+    with profile(path) as root:
         with serve(root) as url, review.open(browser, url, width) as page:
-            if width == 1280:
-                for other in (320, 390, 768, 1024, 1536):
-                    page.set_viewport_size({"width": other, "height": 850})
-                    for route in ("/", "/anime/" + info["long"], "/anime/" + info["first"]):
-                        assert page.goto(route).ok
-                        review.inspect(page, "resize", scan=False, capture=False)
-                page.set_viewport_size({"width": width, "height": 900})
             navigate(page, info, review, width)
             extra_views(page, info, review)
             page.goto("/anime/" + info["first"])
@@ -347,7 +505,28 @@ def run(browser, review, path, info, width):
             without_js(page, info, review)
         with closing(library.connect(root)) as db:
             assert library.totals(db)["watching"] == 2
-        print(f"Recorridos con y sin JavaScript correctos a {width} px.", flush=True)
+    with profile(path) as root, serve(root) as url, review.open(browser, url, width) as page:
+        transfer(page, info, review)
+    print(f"Recorridos con y sin JavaScript correctos a {width} px.", flush=True)
+
+
+def sizes(browser, review, path, info):
+    """Every page with a list, a draft and pending works, at every width that the viewer may have."""
+    with profile(path) as root, serve(root) as url, review.open(browser, url, 1280) as page:
+        transfer(page, info, review)
+        row = (7, "Nobody knows", "TV", 3, 1, "Watching", 5)
+        page.goto("/import")
+        page.locator("#file").set_input_files(
+            {"name": "a.xml", "mimeType": "text/xml", "buffer": listing(row)}
+        )
+        page.locator(".upload button").click()
+        page.goto("/anime/" + info["second"])
+        if page.locator(".tracker .add").count():
+            page.locator(".tracker .add").click()
+        page.locator(".tracker .increment").click()
+        expect(page.locator(".notice")).to_be_visible()
+        matrix(page, info, review)
+    print("Todas las páginas correctas en todos los anchos y con el texto al 200 %.", flush=True)
 
 
 def main():
@@ -359,6 +538,8 @@ def main():
     parser.add_argument(
         "--channel", choices=("chrome", "msedge", "chromium", "firefox", "webkit"), default="chrome"
     )
+    parts = ("1280", "360", "sizes")
+    parser.add_argument("--part", choices=parts, action="append", help="Una parte, para repartir el trabajo")
     args = parser.parse_args()
     active = release.active(release.home())
     if not active:
@@ -373,8 +554,11 @@ def main():
             browser = pw.chromium.launch(channel=args.channel)
         print(args.channel, browser.version, flush=True)
         with browser:
-            for width in (1280, 360):
-                run(browser, review, path, info, width)
+            for part in args.part or parts:
+                if part == "sizes":
+                    sizes(browser, review, path, info)
+                else:
+                    run(browser, review, path, info, int(part))
     review.finish()
 
 

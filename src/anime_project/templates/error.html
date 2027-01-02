@@ -2,9 +2,8 @@
 {% block title %}{{ status }} · No se pudo completar la acción{% endblock %}
 {% block content %}
   <div class="empty error">
-    {{ icon("warning", 36) }}
     <h1>{% if status == 404 %}No encontramos la página{% elif status == 409 %}Tu registro cambió{% else %}No pudimos completar la acción{% endif %}</h1>
     <p>{{ message }}</p>
-    <a class="button primary" href="{{ back or url_for('catalog') }}">{{ icon("back") }} {{ "Volver" if back else "Volver al catálogo" }}</a>
+    <a class="button primary" href="{{ back or url_for('catalog') }}">{{ "Volver" if back else "Volver al catálogo" }}</a>
   </div>
 {% endblock %}

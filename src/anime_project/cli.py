@@ -79,7 +79,7 @@ def benchmark(catalog: Path, rounds: int = 30, *, titles: bool = False) -> dict:
 def _serve(root: Path, port: int, open_browser: bool = False) -> None:
     from waitress import create_server
 
-    from .web import create_app
+    from .web import UPLOAD, create_app
 
     if not release.active(root):
         print("Primera ejecución. Se necesita conexión para preparar el catálogo.", flush=True)
@@ -96,7 +96,7 @@ def _serve(root: Path, port: int, open_browser: bool = False) -> None:
         host="127.0.0.1",
         port=port,
         threads=4,
-        max_request_body_size=32768,
+        max_request_body_size=4 * UPLOAD,  # Flask sets the real limits and explains them
         max_request_header_size=16384,
         expose_tracebacks=False,
     )

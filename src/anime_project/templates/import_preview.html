@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "components.html" import pager with context %}
+{% block title %}Vista previa de la importación{% endblock %}
+{% set labels = {"add": "Nuevas", "update": "Con novedades", "conflict": "Ya las cambiaste aquí", "pending": "Por identificar", "same": "Sin novedades", "ignored": "Descartadas"} %}
+{% set texts = {
+  "add": "Se añadirán a tu lista.",
+  "update": "El archivo trae un progreso distinto y aquí no habías cambiado nada. Se actualizarán.",
+  "conflict": "Tu lista y el archivo no dicen lo mismo. Decide abajo con cuál te quedas.",
+  "pending": "No se puede asegurar qué ficha es. Se guardarán aparte para que la elijas.",
+  "same": "Ya están igual en tu lista.",
+  "ignored": "Las descartaste en una importación anterior."} %}
+{% macro said(item) %}
+  {{ states[item.state] if item.state else 'Estado desconocido' }}{% if item.seen %}, {{ item.seen|number }} ep.{% endif %}{% if item.score %}, nota {{ item.score|score }}{% endif %}
+{% endmacro %}
+{% block content %}
+  <a class="back" href="{{ url_for('import_start') }}">{{ icon('left', 17) }} Elegir otro archivo</a>
+  <div class="page-title"><h1>Vista previa</h1></div>
+  <p class="lead">{{ draft.steps|length|number }} {{ 'obra' if draft.steps|length == 1 else 'obras' }} de {{ sites[draft.source] }}. Todavía no se ha guardado nada.
+    {%- if repeated %} {{ repeated }} {{ 'estaba repetida' if repeated == 1 else 'estaban repetidas' }} en el archivo y se usa la primera.{% endif %}
+    {%- if draft.unresolved %} Además, {{ draft.unresolved|length|number }} sin identificar de una importación anterior.{% endif %}</p>
+  <nav class="states" aria-label="Resultado de la importación">
+    {% for key, text in labels.items() if draft.counts[key] %}
+      <a href="{{ url_for('import_preview', show=key) }}"{% if shown == key %} aria-current="page"{% endif %}>{{ text }} <span>{{ draft.counts[key]|number }}</span></a>
+    {% endfor %}
+  </nav>
+  {% if rows %}
+    <p class="aside-line">{{ texts[shown] }}</p>
+    <ul class="import-rows" role="list">
+      {% for step, (item, adjusted) in rows %}
+        <li>
+          <div><strong lang="und">{{ step.item.title }}</strong>
+            <p class="muted">{{ said(item) }}</p></div>
+          <div>
+            {% if step.entry %}
+              <p><a href="{{ url_for('entry', eid=step.entry.id) }}">{{ series[step.entry.parent] ~ ', temporada ' ~ step.entry.ordinal if step.entry.parent else step.entry.title }}</a></p>
+              {% if step.status == 'conflict' %}<p class="muted">{% if step.current %}En tu lista: {{ said(step.current) }}{% else %}La quitaste de tu lista{% endif %}</p>{% endif %}
+            {% else %}<p class="muted">{{ reasons.get(step.match.reason if step.item.state else 'unknown_state', '') }}</p>{% endif %}
+            {% for note in step.item.notes + adjusted %}<p class="remark">{{ adjustments[note] }}</p>{% endfor %}
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+    {% macro page_link(n) %}{{ url_for('import_preview', show=shown, page=n) }}{% endmacro %}
+    {{ pager(page, pages, page_link, "Páginas de la vista previa") }}
+  {% endif %}
+  <form class="confirm" method="post" action="{{ url_for('import_confirm') }}" aria-label="Confirmar la importación">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <input type="hidden" name="token" value="{{ draft.token }}">
+    {% if draft.counts.conflict %}
+      <fieldset>
+        <legend>{{ draft.counts.conflict|number }} {{ 'obra que cambiaste' if draft.counts.conflict == 1 else 'obras que cambiaste' }} aquí</legend>
+        <label><input type="radio" name="policy" value="keep" checked> Conservar lo que dice mi lista</label>
+        <label><input type="radio" name="policy" value="replace"> Usar los datos del archivo</label>
+      </fieldset>
+    {% else %}<input type="hidden" name="policy" value="keep">{% endif %}
+    <div class="choices">
+      <button class="button primary" type="submit" name="action" value="confirm" data-busy="Importando…">Importar</button>
+      <button class="button quiet" type="submit" name="action" value="cancel">Cancelar</button>
+    </div>
+    <p class="hint">Antes de escribir se guarda una copia de tu lista actual.</p>
+  </form>
+{% endblock %}

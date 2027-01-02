@@ -1,14 +1,18 @@
 """Exercise the real HTML and write boundary against an isolated synthetic snapshot."""
 
+import gzip
+import io
 import re
 import sqlite3
 from contextlib import closing
+from html import unescape
 from urllib.parse import parse_qs, urlsplit
+from xml.sax.saxutils import escape
 
 import pytest
 
 from anime_poc.catalog import entity_id
-from anime_project import library, queries, release
+from anime_project import library, queries, release, web
 from anime_project.web import create_app
 
 
@@ -19,8 +23,17 @@ def entry_id(sid):
 def form(client, sid="Q2", **updates):
     page = client.get(f"/anime/{entry_id(sid)}")
     assert page.status_code == 200
-    inputs = dict(re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)"', page.text))
-    return {**inputs, "action": "save", "seen": "2", "state": "watching", **updates}
+    return {
+        **hidden(page.text.split("<h1", 1)[1]),
+        "action": "save",
+        "seen": "2",
+        "state": "watching",
+        **updates,
+    }
+
+
+def hidden(text):
+    return dict(re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)"', text))
 
 
 @pytest.fixture
@@ -35,7 +48,7 @@ def test_home_detail_source_navigation_and_empty(client):
     assert home.status_code == 200
     assert '<html lang="es">' in home.text
     assert 'lang="ja">架空の軌道' in home.text
-    assert 'aria-label="T2 · Órbitas, temporada 2"' in home.text
+    assert 'aria-label="T2, Órbitas, temporada 2"' in home.text
     assert "Aún no guardaste" in client.get("/list").text
     assert "Sin coincidencias" in client.get("/?q=absent").text
     assert "Fichas por formato" in client.get("/about").text
@@ -45,7 +58,7 @@ def test_home_detail_source_navigation_and_empty(client):
     series = client.get(f"/anime/{entry_id('Q1')}?q=orbitas")
     assert "Elegir temporada" in series.text
     assert "21 episodios en la serie" in series.text
-    assert "Registrar progreso" not in series.text
+    assert "Registrar progreso" not in series.text and "Añadir a mi lista" not in series.text
     assert "Continuidad" in series.text and "Las órbitas" in series.text
     assert f"/anime/{entry_id('Q4')}?q=orbitas" in series.text
     assert "P8345/label@es" in series.text
@@ -54,7 +67,7 @@ def test_home_detail_source_navigation_and_empty(client):
     assert "21 episodios" not in season.text
     assert "enero de 2024" in season.text and "1 de enero" not in season.text
     assert "P179/P1545" in season.text and "CC0 1.0" in season.text
-    assert "Wikidata · Q3" in season.text
+    assert "Wikidata Q3" in season.text
     assert "Vínculo de la serie" in season.text
     assert 'href="/?q=orbitas&amp;kind=season&amp;year=2024"' in season.text
     assert "Sin total confirmado" in client.get(f"/anime/{entry_id('Q4')}").text
@@ -226,7 +239,7 @@ def test_remove_detached_record_requires_confirmation(client, records, small_rel
     listing = client.get("/list")
     assert "cambió de alcance" in listing.text and "2 episodios vistos" in listing.text
     assert "Conservamos el registro anterior" in client.get(f"/anime/{eid}").text
-    fields = dict(re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)"', listing.text))
+    fields = hidden(listing.text.split('class="retired"', 1)[1])
     assert client.post(url, data=fields).status_code == 400
     assert client.post(url, data={**fields, "confirm": "yes"}).status_code == 303
     assert "Aún no guardaste" in client.get("/list").text
@@ -252,3 +265,189 @@ def test_series_discrepancies_preserve_original_facts_and_precision(client, reco
     assert release.prepare(small_release)["cautions"] == {"season_before_start": 1}
     records["Q3"].attributes.append(fact("end_date", "2025-01", "P582", "month"))
     assert release.prepare(small_release)["cautions"] == {"season_before_start": 1, "season_after_end": 1}
+
+
+def undo(page):
+    """Press the button of the notice, as a browser would."""
+    notice = page.text.split('class="notice"', 1)[1].split("</form>", 1)[0]
+    return unescape(re.search(r'action="([^"]+)"', notice)[1]), hidden(notice)
+
+
+def test_every_change_can_be_undone_once_and_only_while_it_is_the_last(client):
+    url = f"/list/{entry_id('Q2')}"
+    added = client.post(url, data=form(client, action="plan"), follow_redirects=True)
+    client.post(undo(added)[0], data=undo(added)[1])
+    assert "Aún no guardaste" in client.get("/list").text
+    details = {
+        "score": "8.5",
+        "started": "2022-10",
+        "finished": "",
+        "rewatches": "1",
+        "state": "paused",
+        "seen": "4",
+    }
+    client.post(url, data=form(client, **details), follow_redirects=True)
+    advanced = client.post(url, data=form(client, action="advance"), follow_redirects=True)
+    target, data = undo(advanced)
+    back = client.post(target, data=data, follow_redirects=True)
+    assert "Cambio deshecho" in back.text and "En pausa" in back.text and "4 / 12 ep." in back.text
+    assert "Nota 8.5" in back.text and 'value="2022-10"' in back.text
+    assert ">Deshacer<" not in back.text
+    assert client.post(target, data=data).status_code == 409
+    removed = client.post(url, data=form(client, action="remove", confirm="yes"), follow_redirects=True)
+    target, data = undo(removed)
+    client.post(target, data=data)
+    assert "4 / 12 ep." in client.get("/list").text and "Nota 8.5" in client.get("/list").text
+
+
+def test_removing_a_record_without_an_entry_does_not_offer_an_impossible_undo(client, small_release):
+    client.post(f"/list/{entry_id('Q2')}", data=form(client))
+    client.get("/")
+    with closing(library.connect(small_release)) as db, db:
+        db.execute("UPDATE tracking SET id='ani_aaaaaaaaaaaa'")
+    fields = hidden(client.get("/list").text.split('class="retired"', 1)[1])
+    page = client.post("/list/ani_aaaaaaaaaaaa", data={**fields, "confirm": "yes"}, follow_redirects=True)
+    assert "Se quitó de tu lista" in page.text or "Aún no guardaste" in page.text
+    assert ">Deshacer<" not in client.get("/list").text
+
+
+@pytest.mark.parametrize(
+    "changes", [{"score": "11"}, {"score": "8.55"}, {"score": "x"}, {"rewatches": "-1"}, {"started": "ayer"}]
+)
+def test_wrong_details_are_explained(client, changes):
+    valid = {"score": "8", "started": "", "finished": "", "rewatches": "0"}
+    reply = client.post(f"/list/{entry_id('Q2')}", data=form(client, **{**valid, **changes}))
+    assert reply.status_code == 400 and "Aún no guardaste" in client.get("/list").text
+
+
+def test_home_offers_to_continue_and_comes_back_home(client):
+    assert "Seguir viendo" not in client.get("/").text
+    client.post(f"/list/{entry_id('Q2')}", data=form(client))
+    home = client.get("/")
+    assert "Seguir viendo" in home.text and "2 de 12 episodios vistos" in home.text
+    assert "Seguir viendo" not in client.get("/?q=orbits").text
+    fields = hidden(home.text.split('class="resume"', 1)[1].split("</form>", 1)[0])
+    reply = client.post(f"/list/{entry_id('Q2')}", data={**fields, "action": "advance"})
+    assert reply.location == "/"
+    assert "3 de 12 episodios vistos" in client.get("/").text
+
+
+# Import
+
+
+def send(client, content, name="animelist.xml", **fields):
+    client.get("/import")
+    with client.session_transaction() as session:
+        token = session["csrf"]
+    data = {"csrf": token, "file": (io.BytesIO(content), name), **fields}
+    return client.post("/import", data=data, content_type="multipart/form-data")
+
+
+def listing(*rows):
+    fields = (
+        "series_animedb_id",
+        "series_title",
+        "series_type",
+        "series_episodes",
+        "my_watched_episodes",
+        "my_status",
+    )
+    body = "".join(
+        "<anime>"
+        + "".join(f"<{f}>{escape(str(v))}</{f}>" for f, v in zip(fields, r, strict=True))
+        + "</anime>"
+        for r in rows
+    )
+    return f"<myanimelist>{body}</myanimelist>".encode()
+
+
+ROWS = [(1, "Orbits II", "TV", 9, 4, "Watching"), (2, "Nowhere <b>", "TV", 12, 5, "On-Hold")]
+
+
+def test_import_preview_confirm_resolve_and_export(client):
+    assert "Importar una lista" in client.get("/import").text
+    assert client.get("/import/preview").location == "/import"
+    reply = send(client, gzip.compress(listing(*ROWS, ROWS[0])))
+    assert reply.location == "/import/preview?repeated=1"
+    preview = client.get(reply.location)
+    assert "Todavía no se ha guardado nada" in preview.text and "1 estaba repetida" in preview.text
+    assert "Aún no guardaste" in client.get("/list").text
+    assert "sin confirmar" in client.get("/import").text
+    pending = client.get("/import/preview?show=pending").text
+    assert "Nowhere &lt;b&gt;" in pending and "No hay ninguna ficha" in pending
+    done = client.post("/import/confirm", data={**hidden(preview.text), "action": "confirm"})
+    assert done.location == "/import/pending"
+    page = client.get(done.location)
+    assert "1 añadida, 1 por identificar" in page.text and "Nowhere &lt;b&gt;" in page.text
+    assert (
+        client.post("/import/confirm", data={**hidden(preview.text), "action": "confirm"}).status_code == 409
+    )
+    mine = client.get("/list").text
+    assert "4 / 9 ep." in mine and "por identificar" in mine
+    number = re.search(r'href="(/import/pending/\d+)"', page.text)[1]
+    search = client.get(number + "?q=orbitas")
+    assert "Elige una de sus temporadas" in search.text and "5" in search.text
+    fields = {**hidden(search.text), "action": "link", "entry": entry_id("Q2")}
+    assert client.post(number, data=fields).status_code == 303
+    assert "No queda nada por identificar" in client.get("/import/pending").text
+    assert "5 / 12 ep." in client.get("/list").text
+    export = client.get("/export")
+    assert export.mimetype == "application/json" and "attachment" in export.headers["Content-Disposition"]
+    again = send(client, export.data, "mine.json")
+    assert "Sin novedades" in client.get(again.location).text
+
+
+def test_import_conflict_asks_and_cancel_discards(client):
+    client.post(f"/list/{entry_id('Q3')}", data=form(client, "Q3", seen="2"))
+    preview = client.get(send(client, listing(ROWS[0])).location)
+    assert "Ya las cambiaste aquí" in preview.text and 'value="keep" checked' in preview.text
+    assert (
+        client.post("/import/confirm", data={**hidden(preview.text), "action": "cancel"}).location
+        == "/import"
+    )
+    assert client.get("/import/preview").location == "/import"
+    preview = client.get(send(client, listing(ROWS[0])).location)
+    client.post("/import/confirm", data={**hidden(preview.text), "action": "confirm", "policy": "replace"})
+    assert "4 / 9 ep." in client.get("/list").text
+
+
+def test_import_discards_and_recovers_a_pending_work(client):
+    preview = client.get(send(client, listing(ROWS[1])).location)
+    client.post("/import/confirm", data={**hidden(preview.text), "action": "confirm"})
+    number = re.search(r'href="(/import/pending/\d+)"', client.get("/import/pending").text)[1]
+    token = {"csrf": hidden(client.get(number).text)["csrf"]}
+    client.post(number, data={**token, "action": "ignore"})
+    assert "Nowhere" in client.get("/import/pending?show=ignored").text
+    client.post(number, data={**token, "action": "restore"})
+    assert "Nowhere" in client.get("/import/pending").text
+    assert client.post(number, data={**token, "action": "link", "entry": entry_id("Q1")}).status_code == 400
+    assert (
+        client.post(number, data={**token, "action": "link", "entry": "ani_000000000000"}).status_code == 409
+    )
+    assert client.get("/import/pending/999").location == "/import/pending"
+
+
+def test_import_refuses_bad_files_foreign_requests_and_large_uploads(client):
+    bad = send(client, b"<!DOCTYPE x [<!ENTITY a 'b'>]><myanimelist/>")
+    assert bad.status_code == 400 and "entidades" in bad.text and 'aria-invalid="true"' in bad.text
+    assert send(client, b"").status_code == 400
+    large = send(client, b"<" * (web.UPLOAD + 1))
+    assert large.status_code == 413 and "8 MB" in large.text and 'href="/import"' in large.text
+    assert send(client, listing(ROWS[0]), csrf="bad").status_code == 403
+    data = {"csrf": "x", "file": (io.BytesIO(listing(ROWS[0])), "a.xml")}
+    foreign = {"Origin": "https://bad.test"}
+    assert (
+        client.post("/import", data=data, headers=foreign, content_type="multipart/form-data").status_code
+        == 403
+    )
+    assert client.post("/import", data={"csrf": "x"}).status_code == 400
+    assert client.post("/import/confirm", data={"token": "x"}).status_code == 403
+    url = f"/list/{entry_id('Q2')}"
+    assert client.post(url, data=form(client), content_type="multipart/form-data").status_code == 400
+    assert client.get("/import/preview").location == "/import"
+    for path in (
+        "/import/preview?show=zzz&page=-4",
+        "/import/pending?page=99999999",
+        "/import/pending?show=x",
+    ):
+        assert client.get(path).status_code in (200, 303)

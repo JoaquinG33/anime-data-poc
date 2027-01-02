@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "components.html" import spine_of, season_title, metadata, pager, select with context %}
+{% block title %}Buscar la ficha de {{ record.item.title }}{% endblock %}
+{% block content %}
+  <a class="back" href="{{ url_for('import_pending') }}">{{ icon('left', 17) }} Volver a las obras por identificar</a>
+  <div class="page-title"><h1 lang="und">{{ record.item.title }}</h1></div>
+  <dl class="from-file">
+    {% for label, value in [("En el archivo", kinds.get(record.item.kind, 'Otro formato')), ("Episodios", record.item.episodes), ("Estado", states.get(record.item.state, 'Desconocido')), ("Vistos", record.item.seen), ("Nota", record.item.score|score), ("Empezada", record.item.started), ("Terminada", record.item.finished), ("Identificador", sites[record.source] ~ ' ' ~ record.item.external_id if not record.item.external_id.startswith('title:') else '')] if value %}
+      <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+    {% endfor %}
+  </dl>
+  <search>
+    <form class="search-form" method="get" action="{{ url_for('import_record', number=record.number) }}" aria-label="Buscar la ficha">
+      <div class="term"><label for="q">Buscar en el catálogo</label>
+        <div class="term-line">{{ icon("search", 22) }}
+          <input type="search" id="q" name="q" maxlength="{{ max_query }}" value="{{ filters.q }}" spellcheck="false" autocorrect="off" autocapitalize="none" autocomplete="off" enterkeyhint="search">
+          <button class="button primary" type="submit">Buscar</button></div></div>
+    </form>
+  </search>
+  {% if results and results.rows %}
+    <form method="post" action="{{ url_for('import_resolve', number=record.number) }}" aria-label="Elegir la ficha">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="link">
+      {% if not record.item.state %}{{ select("state", "Estado", states.items(), "") }}{% endif %}
+      <ul class="results" role="list">
+        {% for item in results.rows %}
+          <li class="result{% if item.parent %} of-season{% endif %}">
+            {{ spine_of(item) }}
+            <div class="result-body"><h2><a href="{{ url_for('entry', eid=item.id) }}">{{ season_title(item) }}</a></h2>
+              {% if item.japanese %}<p class="original" lang="ja">{{ item.japanese }}</p>{% endif %}{{ metadata(item) }}</div>
+            <div class="result-actions">
+              {% if item.children %}<p class="muted">Elige una de sus temporadas</p>
+              {% else %}<button class="button secondary" type="submit" name="entry" value="{{ item.id }}" aria-label="Es esta: {{ display_title(item) }}">{{ 'Vincular sin cambiar mi registro' if item.state else 'Es esta' }}</button>{% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    </form>
+    {% macro page_link(n) %}{{ url_for('import_record', number=record.number, q=filters.q, page=n) }}{% endmacro %}
+    {{ pager(results.page, results.pages, page_link, "Páginas de resultados") }}
+  {% elif filters.q %}
+    <div class="empty"><h2>Sin coincidencias para «{{ filters.q }}»</h2><p>Prueba con otro título o déjala pendiente: seguirá guardada.</p></div>
+  {% endif %}
+  <form class="leave" method="post" action="{{ url_for('import_resolve', number=record.number) }}">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <button class="button quiet" type="submit" name="action" value="ignore">Descartar esta obra</button>
+  </form>
+{% endblock %}
