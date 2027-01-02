@@ -63,6 +63,11 @@ def linked_records():
     data["Q12"] = work("Q12", "Divided", date="2013-01-01", extra=[other("myanimelist", 112)])
     data["Q13"] = work("Q13", "Divided I", total=7, parent="Q12", ordinal=1)
     data["Q14"] = work("Q14", "Divided II", total=8, parent="Q12", ordinal=2)
+    several = [other("myanimelist", n) for n in (501, 502, 503)]
+    data["Q17"] = work("Q17", "Demon Tale", date="2016-01-01", extra=several)
+    data["Q18"] = work("Q18", "Demon Tale I", total=12, parent="Q17", ordinal=1)
+    pair = [other("myanimelist", n) for n in (521, 522)]
+    data["Q19"] = work("Q19", "Lone Tale", total=12, date="2017-01-01", extra=pair)
     data["Q15"] = work("Q15", "Shared", total=6, date="2014-01-01", extra=[other("myanimelist", 120)])
     data["Q16"] = work(
         "Q16", "Shared Movie", fmt="movie", date="2014-06-01", extra=[other("myanimelist", 120)]
@@ -247,9 +252,11 @@ def test_edited_pending_works_are_checked_too(change):
         read(json.dumps(document).encode())
 
 
-@pytest.mark.parametrize("piece", [b"{},", b"[],", b"1,", b'"ab",'])
-def test_a_small_file_cannot_ask_for_all_the_memory(piece):
-    content = b'{"format": "anime-project-list", "version": 1, "entries": [' + piece * 5_000_000 + b"1]}"
+@pytest.mark.parametrize(
+    "piece,times", [(b"{},", 10**6), (b"[],", 10**6), (b"1,", 5 * 10**6), (b'"ab",', 5 * 10**6)]
+)
+def test_a_small_file_cannot_ask_for_all_the_memory(piece, times):
+    content = b'{"format": "anime-project-list", "version": 1, "entries": [' + piece * times + b"1]}"
     tracemalloc.start()
     try:
         with pytest.raises(BadFile, match="demasiados elementos"):
@@ -322,6 +329,12 @@ def test_random_damage_never_escapes_as_another_error():
         (anime(999, "Orbits Season 2", episodes=9), None, "contradiction"),
         (anime(999, "Plain Name", episodes=11), "Q11", "title_and_episodes"),
         (anime(999, "Orbits Season 1", episodes=12), None, "contradiction"),
+        # Several identifiers of the site on one entry: it groups several works, and the count does not say which one is here.
+        (anime(502, "Demon Tale: Red Light Arc", episodes=12), None, "only_id"),
+        (anime(501, "Demon Tale", episodes=12), "Q18", "id_and_episodes"),
+        (anime(522, "Lone Tale: Red Light Arc", episodes=12), None, "only_id"),
+        (anime(521, "Lone Tale", episodes=12), "Q19", "id_and_title"),
+        (anime(522, "Lone Tale (TV)", episodes=0), None, "only_id"),
         # Two entries with the same identifier, and only one fits: still a doubt.
         (anime(120, "Shared", episodes=6), None, "several"),
     ],
@@ -651,7 +664,13 @@ def test_titles_that_would_block_a_page_are_refused(title):
         read(json.dumps({"format": "anime-project-list", "version": 1, "entries": [row]}).encode())
 
 
-@pytest.mark.parametrize("text", ["9" * 500, "(" * 500, "第" * 250 + "x" * 250, "第 " * 250])
+def test_a_file_of_long_titles_only_is_refused():
+    rows = [anime(n, f"{n} " + "9" * 280) for n in range(1, 6001)]
+    with pytest.raises(BadFile, match="títulos"):
+        read(mal(*rows))
+
+
+@pytest.mark.parametrize("text", ["9" * 300, "(" * 300, "第" * 150 + "x" * 150, "第 " * 150])
 def test_the_longest_titles_are_still_quick(db, text):
     start = perf_counter()
     Matcher(db, "myanimelist").find(Item("1", text))

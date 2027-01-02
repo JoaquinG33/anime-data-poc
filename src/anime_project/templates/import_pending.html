@@ -23,9 +23,13 @@
               <button class="button quiet" type="submit" name="action" value="restore">Recuperar</button></form>
           {% else %}
             <p>{{ reasons.get(r.reason, '') }}</p>
+            {% set possible = near.get(r.number, [])|select|rejectattr("children")|list %}
+            {% for c in possible if c.episodes and r.item.seen > c.episodes %}
+              <p class="muted"><a href="{{ url_for('entry', eid=c.id) }}">{{ display_title(c) }}</a> tiene {{ c.episodes|number }} {{ 'episodio' if c.episodes == 1 else 'episodios' }}. Si es esta, guárdala desde su ficha.</p>
+            {% endfor %}
             <form class="choices" method="post" action="{{ url_for('import_resolve', number=r.number) }}" aria-label="Resolver {{ r.item.title }}">
               <input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="link">
-              {% for c in near.get(r.number, []) if c and not c.children and r.item.state %}
+              {% for c in possible if r.item.state and not (c.episodes and r.item.seen > c.episodes) %}
                 <button class="candidate" type="submit" name="entry" value="{{ c.id }}">
                   <strong>{{ season_title(c) }}</strong>{{ metadata(c) }}<span class="pick">Es esta</span></button>
               {% endfor %}

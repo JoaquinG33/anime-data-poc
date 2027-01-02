@@ -424,6 +424,7 @@ def matrix(page, info, review):
         page.set_viewport_size({"width": width, "height": 850})
         for name, route in routes.items():
             page.goto(route)
+            assert name != "preview" or page.url.endswith(route), "there is no preview to look at"
             review.inspect(page, "size-" + name, scan=width in (320, 1920))
     for width in (768, 1440):
         page.set_viewport_size({"width": width, "height": 850})
@@ -535,6 +536,7 @@ def sizes(browser, review, path, info):
             {"name": "a.xml", "mimeType": "text/xml", "buffer": listing(row)}
         )
         page.locator(".upload button").click()
+        expect(page.locator("h1")).to_have_text("Vista previa")
         page.goto("/anime/" + info["second"])
         if page.locator(".tracker .add").count():
             page.locator(".tracker .add").click()

@@ -88,10 +88,15 @@ class Matcher:
             fits = [e for e in by_id if not self._against(item, name, e)]
             if len(fits) == 1 and len(by_id) == 1:
                 # Is the identifier of a long series about its first season? Only the number of episodes tells.
-                whole = fits[0] not in self.external[item.external_id] and name.season is None
-                if self._same_title(item, name, fits[0]) and not whole:
+                carriers = self.external[item.external_id]
+                whole = fits[0] not in carriers and name.season is None
+                titled, counted = self._same_title(item, name, fits[0]), self._same_count(item, fits[0])
+                # A record with several identifiers groups several works: a series and its web version with one title, or
+                # two arcs of twelve episodes. There, either sign alone may belong to the other work.
+                grouped = any(len(self.numbers[c]) > 1 for c in carriers)
+                if titled and not whole and (counted or not grouped):
                     return Match(fits[0], "id_and_title")
-                if self._same_count(item, fits[0]):
+                if counted and (titled or not grouped):
                     return Match(fits[0], "id_and_episodes")
                 return Match(None, "only_id", tuple(by_id))
             return Match(None, "contradiction" if not fits else "several", tuple(by_id))

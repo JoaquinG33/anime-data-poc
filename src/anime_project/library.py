@@ -8,6 +8,7 @@ import sqlite3
 from contextlib import closing, suppress
 from datetime import UTC, date, datetime
 from pathlib import Path
+from time import sleep
 
 from anime_poc.poc2.sync import UnsafeUpdate
 
@@ -76,9 +77,11 @@ def initialize(root: Path) -> None:
         audit.edition_info(catalog)
     path, fresh = root / "library.sqlite", root / "library.restoring"
     if not path.exists() and fresh.exists():
-        fresh.replace(path)  # a restore stopped between its two last steps
+        # A restore stopped between its two last steps.
+        _check(fresh, "La recuperación de una copia quedó a medias. Repítela con restore-list.")
+        _move(fresh, path)
     if path.exists():
-        version = _check(path)
+        version = _check(path, empty=True)  # a first start that stopped leaves an empty file
         if version > VERSION:
             raise UnsafeUpdate("Tu lista es de una versión más nueva del programa. No se ha modificado.")
         backup(root, daily=version == VERSION)
@@ -89,21 +92,37 @@ def initialize(root: Path) -> None:
 DAMAGED = "Tu lista está dañada y no se ha tocado. Recupera una copia con restore-list."
 
 
-def _check(path: Path, problem: str = DAMAGED) -> int:
+def _check(path: Path, problem: str = DAMAGED, *, empty: bool = False) -> int:
     """Never write over a damaged list: say where the copies are.
 
     It opens to write because only then can SQLite undo what a crash left halfway. A list in that state is not damaged.
     """
     try:
         with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=rw", uri=True)) as db:
-            if db.execute("PRAGMA quick_check").fetchone()[0] == "ok":
+            tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master")}
+            if ("tracking" in tables or empty and not tables) and db.execute("PRAGMA quick_check").fetchone()[
+                0
+            ] == "ok":
                 return db.execute("PRAGMA user_version").fetchone()[0]
-    except sqlite3.OperationalError as exc:
-        if exc.sqlite_errorcode in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
-            raise
-    except sqlite3.DatabaseError:
-        pass
+    except sqlite3.DatabaseError as exc:
+        code = getattr(exc, "sqlite_errorcode", sqlite3.SQLITE_CORRUPT) & 0xFF
+        if code not in (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB):
+            raise UnsafeUpdate(
+                "No se puede abrir tu lista. Quizá la tenga abierta otro programa: ciérralo y vuelve a intentarlo."
+            ) from exc
     raise UnsafeUpdate(problem)
+
+
+def _move(source: Path, target: Path) -> None:
+    """Rename. On Windows an antivirus may hold a new file for an instant."""
+    for wait in (0.05, 0.1, 0.2, 0.4, 0):
+        try:
+            source.replace(target)
+            return
+        except PermissionError:
+            if not wait:
+                raise
+            sleep(wait)
 
 
 def _migrate(db: sqlite3.Connection) -> None:
@@ -140,10 +159,11 @@ def backup(root: Path, *, daily: bool = False, reason: str = "") -> Path | None:
         if daily and not all(map(_reason, folder.glob(f"library-{now:%Y%m%d}-*.sqlite"))):
             return None
         target = folder / f"library-{now:%Y%m%d-%H%M%S-%f}{reason and '-' + reason}.sqlite"
-        partial = target.with_suffix(".partial")
+        # Two programs that start together can read the same time in the clock of Windows.
+        partial = folder / f"{secrets.token_hex(8)}.partial"
         with closing(sqlite3.connect(partial)) as copy:
             db.backup(copy)
-        partial.replace(target)
+        _move(partial, target)
     # A day with many imports must not push out the copies of other days.
     alike = [c for c in sorted(folder.glob("library-*.sqlite")) if reason == _reason(c)]
     for old in alike[:-BACKUPS]:
@@ -181,15 +201,21 @@ def restore(root: Path, name: str | None = None) -> tuple[Path, Path | None]:
             _check(path)  # finish what a crash left halfway, so that what is set aside is whole
     journals = [Path(f"{path}{end}") for end in ("-journal", "-wal", "-shm")]
     fresh = root / "library.restoring"
-    with closing(sqlite3.connect(chosen)) as db, closing(sqlite3.connect(fresh)) as copy:
-        db.backup(copy)
-    if path.exists():
-        aside = root / f"library.set-aside-{datetime.now(UTC):%Y%m%d-%H%M%S-%f}.sqlite"
-        # An unfinished journal belongs to the file that leaves. Beside the copy it would damage it.
-        for journal in filter(Path.exists, journals):
-            journal.replace(f"{aside}{journal.name.removeprefix(path.name)}")
-        path.replace(aside)
-    fresh.replace(path)
+    fresh.unlink(missing_ok=True)
+    try:
+        with closing(sqlite3.connect(chosen)) as db, closing(sqlite3.connect(fresh)) as copy:
+            db.backup(copy)
+        if path.exists():
+            aside = root / f"library.set-aside-{datetime.now(UTC):%Y%m%d-%H%M%S-%f}.sqlite"
+            # An unfinished journal belongs to the file that leaves. Beside the copy it would damage it.
+            for journal in filter(Path.exists, journals):
+                journal.replace(f"{aside}{journal.name.removeprefix(path.name)}")
+            _move(path, aside)
+        _move(fresh, path)
+    except BaseException:
+        if path.exists():  # nothing changed. Without a list, the next start finishes the work
+            fresh.unlink(missing_ok=True)
+        raise
     return chosen, aside
 
 

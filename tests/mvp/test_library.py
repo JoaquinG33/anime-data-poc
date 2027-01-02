@@ -4,6 +4,7 @@ import sqlite3
 import subprocess
 import sys
 from contextlib import closing
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -283,3 +284,89 @@ def test_many_imports_do_not_push_out_the_daily_copies(old_list):
     (old_list / "backups" / daily["name"]).unlink()
     library.initialize(old_list)
     assert len(library.copies(old_list)) == library.BACKUPS + 1, "an import is not the copy of the day"
+
+
+def test_a_list_that_cannot_be_opened_is_not_called_damaged(old_list):
+    library.initialize(old_list)
+    path = old_list / "library.sqlite"
+    kept = path.rename(old_list / "kept.sqlite")
+    path.mkdir()  # SQLite cannot open it, as when another program has it for itself
+    with pytest.raises(UnsafeUpdate, match="otro programa"):
+        library.initialize(old_list)
+    path.rmdir()
+    kept.rename(path)
+    library.initialize(old_list)
+    assert len(rows(old_list)) == 3
+
+
+def test_a_restore_that_fails_leaves_nothing_behind(old_list, monkeypatch):
+    library.initialize(old_list)
+    (copy,) = library.copies(old_list)
+    (old_list / "library.restoring").write_bytes(b"left by something else" * 100)
+    real = Path.replace
+
+    def busy(self, target):
+        if self.name == "library.sqlite":
+            raise PermissionError("in use")
+        return real(self, target)
+
+    monkeypatch.setattr(Path, "replace", busy)
+    with pytest.raises(PermissionError):
+        library.restore(old_list, copy["name"])
+    monkeypatch.setattr(Path, "replace", real)
+    assert not (old_list / "library.restoring").exists() and len(rows(old_list)) == 3
+    library.restore(old_list, copy["name"])
+    assert len(rows(old_list)) == 3
+
+
+@pytest.mark.parametrize("content", [b"", b"not a database, but long enough to look like one" * 30])
+def test_an_unusable_leftover_is_not_taken_as_the_list(old_list, content):
+    library.initialize(old_list)
+    (copy,) = library.copies(old_list)
+    (old_list / "library.sqlite").unlink()
+    (old_list / "library.restoring").write_bytes(content)
+    with pytest.raises(UnsafeUpdate, match="a medias"):
+        library.initialize(old_list)
+    library.restore(old_list, copy["name"])
+    library.initialize(old_list)
+    assert len(rows(old_list)) == 3
+
+
+def test_a_file_that_is_held_for_an_instant_does_not_stop_the_copy(old_list, monkeypatch):
+    """An antivirus opens each new file on Windows."""
+    real, tries = Path.replace, []
+
+    def held(self, target):
+        if self.suffix == ".partial" and len(tries) < 2:
+            tries.append(1)
+            raise PermissionError("held")
+        return real(self, target)
+
+    monkeypatch.setattr(Path, "replace", held)
+    library.initialize(old_list)
+    assert len(tries) == 2 and len(library.copies(old_list)) == 1
+
+
+def test_a_first_start_that_stopped_is_not_a_damaged_list(small_release):
+    (small_release / "library.sqlite").write_bytes(b"")
+    library.initialize(small_release)
+    assert rows(small_release) == []
+
+
+def test_two_copies_at_the_same_instant_do_not_share_a_file(old_list, monkeypatch):
+    library.initialize(old_list)
+    instant, used, real = datetime(2027, 1, 2, tzinfo=UTC), [], library._move
+
+    class Stopped(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return instant
+
+    def watch(source, target):
+        used.append(source.name)
+        real(source, target)
+
+    monkeypatch.setattr(library, "datetime", Stopped)
+    monkeypatch.setattr(library, "_move", watch)
+    assert library.backup(old_list) == library.backup(old_list)
+    assert len(set(used)) == 2

@@ -22,7 +22,8 @@ MAX_FILE = 8 * 1024 * 1024  # as uploaded
 MAX_CONTENT = 32 * 1024 * 1024  # after decompression: the whole of MyAnimeList fits
 MAX_ITEMS = 50_000
 MAX_TEXT = 20_000  # one value
-MAX_TITLE = 500
+MAX_TITLE = 300  # the longest one in MyAnimeList has 232
+MAX_TITLES = 1_500_000  # all of them together: twice the whole of MyAnimeList
 MAX_DEPTH = 8
 
 
@@ -364,13 +365,20 @@ def unpack(data: bytes) -> bytes:
     return content
 
 
+def _checked(listing: Listing) -> Listing:
+    """Long titles are slow to compare. A few are fine; a file made only of them would block the preview."""
+    if sum(len(i.title) for i in (*listing.items, *(u.item for u in listing.unresolved))) > MAX_TITLES:
+        raise BadFile("Los títulos son demasiado largos para ser de una lista. No se ha leído.")
+    return listing
+
+
 def read(data: bytes) -> Listing:
     if not data:
         raise BadFile("El archivo está vacío.")
     content = unpack(data)
     for reader in FORMATS:
         if reader.detect(content[:200]):
-            return reader.read(content)
+            return _checked(reader.read(content))
     raise BadFile(
         "No se reconoce el formato. Elige el XML o XML.GZ de MyAnimeList, o una lista de Anime Project."
     )

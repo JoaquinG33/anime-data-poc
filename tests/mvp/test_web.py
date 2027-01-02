@@ -2,6 +2,7 @@
 
 import gzip
 import io
+import json
 import re
 import sqlite3
 from contextlib import closing
@@ -516,3 +517,22 @@ def test_numbers_beyond_the_database_are_not_an_error(client):
     huge = f"/import/pending/{10**30}"
     assert client.get(huge).status_code == 404
     assert client.post(huge, data={"csrf": hidden(client.get("/import").text)["csrf"]}).status_code == 404
+
+
+def test_an_entry_with_fewer_episodes_is_named_but_not_offered(client):
+    exported = client.get("/export").json
+    row = {
+        "wikidata": "Q2",
+        "title": "x",
+        "kind": "season",
+        "series": "Q1",
+        "ordinal": 1,
+        "state": "watching",
+        "seen": 30,
+    }
+    content = json.dumps({**exported, "entries": [row]}).encode()
+    preview = client.get(send(client, content, "mine.json").location)
+    client.post("/import/confirm", data={**hidden(preview.text), "action": "confirm"})
+    page = client.get("/import/pending").text
+    assert "más episodios vistos" in page and "Es esta" not in page
+    assert f'href="/anime/{entry_id("Q2")}"' in page and "12 episodios" in page
