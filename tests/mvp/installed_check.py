@@ -6,6 +6,7 @@ a recent real preparation. The reader and all writes use a throwaway independent
 
 from __future__ import annotations
 
+import gzip
 import json
 import os
 import re
@@ -96,6 +97,20 @@ def post_action(client, html, action):
     assert result.status_code == 303
 
 
+def post_file(client):
+    """Import an invented list. What nobody can identify must survive the restart."""
+    headers = {"Origin": str(client.base_url).rstrip("/")}
+    row = "<series_animedb_id>999999</series_animedb_id><series_title>An invented work</series_title><my_status>Watching</my_status>"
+    token = re.search(r'name="csrf" value="([^"]+)"', client.get("/import").text)[1]
+    file = {"file": ("animelist.xml.gz", gzip.compress(f"<myanimelist><anime>{row}</anime></myanimelist>".encode()))}
+    sent = client.post("/import", data={"csrf": token}, files=file, headers=headers, follow_redirects=True)
+    assert "Todavía no se ha guardado nada" in sent.text
+    draft = re.search(r'name="token" value="(\w+)"', sent.text)[1]
+    fields = {"csrf": token, "token": draft, "policy": "keep", "action": "confirm"}
+    done = client.post("/import/confirm", data=fields, headers=headers, follow_redirects=True)
+    assert "1 por identificar" in done.text
+
+
 def main():
     assert sys.flags.isolated and Path(anime_project.__file__).resolve().is_relative_to(
         Path(sys.prefix).resolve()
@@ -107,13 +122,14 @@ def main():
         root = Path(tmp)
         shutil.copytree(cache, root / "mvp" / "cache" / "wikidata")
         with running(root) as client:
-            assert "Explorar anime" in client.get("/").text
+            assert "Busca un anime" in client.get("/").text
             assert (
                 client.get("/static/app.css").status_code == client.get("/static/app.js").status_code == 200
             )
             assert "Aún no guardaste" in client.get("/list").text
             post_action(client, client.get("/?kind=season").text, "plan")
             assert "Guardado en Por ver" in client.get("/list").text
+            post_file(client)
         before = subprocess.run(**command(root, "audit"), capture_output=True, timeout=60, check=True)
         checked = json.loads(before.stdout)
         assert checked["passes_local_checks"]
@@ -126,6 +142,9 @@ def main():
             assert "status planned" in html
             post_action(client, html, "advance")
             assert "1 ep." in client.get("/list").text or "1 /" in client.get("/list").text
+            assert "An invented work" in client.get("/import/pending").text
+            mine = client.get("/export").json()
+            assert len(mine["entries"]) == 1 and len(mine["unresolved"]) == 1
         print(
             f"Reinicio, reconstrucción y progreso correctos. {checked['visible']} fichas. {checked['fingerprint']}"
         )

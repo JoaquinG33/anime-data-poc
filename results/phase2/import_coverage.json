@@ -1,0 +1,241 @@
+{
+ "catalogue": "f959a1acfbf210a3eb9a5da636e16b87f9370733876f702d64054e4d01ae2444",
+ "seconds": 0.93,
+ "all": {
+  "works": 30553,
+  "matched": 5801,
+  "share": 0.19,
+  "reasons": {
+   "not_found": 23105,
+   "id_and_title": 5414,
+   "only_id": 675,
+   "contradiction": 638,
+   "only_title": 298,
+   "id_and_episodes": 239,
+   "title_and_episodes": 148,
+   "several_for_one": 34,
+   "several": 2
+  }
+ },
+ "by_kind": {
+  "movie": {
+   "works": 5059,
+   "matched": 588,
+   "share": 0.116,
+   "reasons": {
+    "not_found": 3931,
+    "id_and_title": 588,
+    "only_id": 434,
+    "only_title": 73,
+    "contradiction": 33
+   }
+  },
+  "ona": {
+   "works": 4416,
+   "matched": 196,
+   "share": 0.044,
+   "reasons": {
+    "not_found": 4122,
+    "id_and_title": 177,
+    "contradiction": 49,
+    "only_id": 22,
+    "only_title": 19,
+    "id_and_episodes": 14,
+    "several_for_one": 8,
+    "title_and_episodes": 5
+   }
+  },
+  "ova": {
+   "works": 4267,
+   "matched": 630,
+   "share": 0.148,
+   "reasons": {
+    "not_found": 3433,
+    "id_and_title": 579,
+    "contradiction": 82,
+    "only_id": 67,
+    "only_title": 54,
+    "id_and_episodes": 36,
+    "title_and_episodes": 15,
+    "several": 1
+   }
+  },
+  "special": {
+   "works": 8066,
+   "matched": 154,
+   "share": 0.019,
+   "reasons": {
+    "not_found": 7779,
+    "id_and_title": 146,
+    "contradiction": 59,
+    "only_title": 39,
+    "only_id": 34,
+    "id_and_episodes": 6,
+    "title_and_episodes": 2,
+    "several": 1
+   }
+  },
+  "tv": {
+   "works": 8713,
+   "matched": 4229,
+   "share": 0.485,
+   "reasons": {
+    "id_and_title": 3920,
+    "not_found": 3813,
+    "contradiction": 415,
+    "id_and_episodes": 183,
+    "title_and_episodes": 126,
+    "only_id": 118,
+    "only_title": 112,
+    "several_for_one": 26
+   }
+  },
+  "unknown": {
+   "works": 32,
+   "matched": 4,
+   "share": 0.125,
+   "reasons": {
+    "not_found": 27,
+    "id_and_title": 4,
+    "only_title": 1
+   }
+  }
+ },
+ "by_period": {
+  "-1999": {
+   "works": 5480,
+   "matched": 1258,
+   "share": 0.23,
+   "reasons": {
+    "not_found": 3794,
+    "id_and_title": 1134,
+    "only_id": 212,
+    "contradiction": 115,
+    "only_title": 100,
+    "id_and_episodes": 64,
+    "title_and_episodes": 60,
+    "several": 1
+   }
+  },
+  "2000-2019": {
+   "works": 15930,
+   "matched": 2918,
+   "share": 0.183,
+   "reasons": {
+    "not_found": 12184,
+    "id_and_title": 2724,
+    "contradiction": 360,
+    "only_id": 336,
+    "id_and_episodes": 119,
+    "only_title": 108,
+    "title_and_episodes": 75,
+    "several_for_one": 23,
+    "several": 1
+   }
+  },
+  "2020-": {
+   "works": 8377,
+   "matched": 1539,
+   "share": 0.184,
+   "reasons": {
+    "not_found": 6473,
+    "id_and_title": 1470,
+    "contradiction": 162,
+    "only_id": 120,
+    "only_title": 72,
+    "id_and_episodes": 56,
+    "title_and_episodes": 13,
+    "several_for_one": 11
+   }
+  },
+  "unknown": {
+   "works": 766,
+   "matched": 86,
+   "share": 0.112,
+   "reasons": {
+    "not_found": 654,
+    "id_and_title": 86,
+    "only_title": 18,
+    "only_id": 7,
+    "contradiction": 1
+   }
+  }
+ },
+ "tv_by_period": {
+  "-1999": {
+   "works": 1164,
+   "matched": 763,
+   "share": 0.655,
+   "reasons": {
+    "id_and_title": 670,
+    "not_found": 283,
+    "contradiction": 69,
+    "title_and_episodes": 51,
+    "id_and_episodes": 42,
+    "only_title": 34,
+    "only_id": 15
+   }
+  },
+  "2000-2019": {
+   "works": 5025,
+   "matched": 2128,
+   "share": 0.423,
+   "reasons": {
+    "not_found": 2533,
+    "id_and_title": 1974,
+    "contradiction": 243,
+    "id_and_episodes": 90,
+    "only_id": 65,
+    "title_and_episodes": 64,
+    "only_title": 37,
+    "several_for_one": 19
+   }
+  },
+  "2020-": {
+   "works": 2052,
+   "matched": 1266,
+   "share": 0.617,
+   "reasons": {
+    "id_and_title": 1204,
+    "not_found": 618,
+    "contradiction": 102,
+    "id_and_episodes": 51,
+    "only_id": 32,
+    "only_title": 27,
+    "title_and_episodes": 11,
+    "several_for_one": 7
+   }
+  },
+  "unknown": {
+   "works": 472,
+   "matched": 72,
+   "share": 0.153,
+   "reasons": {
+    "not_found": 379,
+    "id_and_title": 72,
+    "only_title": 14,
+    "only_id": 6,
+    "contradiction": 1
+   }
+  }
+ },
+ "title_and_episodes_against_identifier": {
+  "agree": 3099,
+  "no identifier to compare": 152
+ },
+ "year_of_the_matched": {
+  "id_and_episodes": {
+   "same": 219,
+   "more": 2
+  },
+  "id_and_title": {
+   "same": 4952,
+   "one apart": 77,
+   "more": 20
+  },
+  "title_and_episodes": {
+   "same": 133,
+   "one apart": 2
+  }
+ }
+}
