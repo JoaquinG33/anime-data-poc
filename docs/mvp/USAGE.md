@@ -48,21 +48,27 @@ python3 -m venv .venv
 
 1. En **Explorar**, busca un título en español, inglés o japonés. Se aceptan alias documentados,
    caracteres de ancho completo y diferencias de acentuación latina. También se puede introducir un ID
-   de Wikidata. Si no conoces el nombre, elige **Serie de TV** y un año, y pulsa **Buscar**.
+   de Wikidata. Si escribes mal el título, se ofrecen los más parecidos y se avisa. Si no conoces el nombre, elige
+   **Serie de TV** y un año, y pulsa **Aplicar filtros**.
 2. Abre una serie con accesos de temporada. **T1** abre la primera, **T2** la segunda y el botón con el
    signo más abre el desglose. Un salto en la numeración indica un hueco en los datos. Puedes escribir el
    nombre seguido de `T2` o `temporada 2`. Una coincidencia exacta con el título completo tiene prioridad.
 3. Comprueba el título original, la fecha y el número de temporada antes de guardar. Si la ficha muestra
    una diferencia entre la serie y sus temporadas, consulta **Procedencia de los datos**. También puedes
    abrir **Otros títulos**, la obra anterior, la siguiente o la franquicia si hay relaciones explícitas.
-4. Elige **Por ver** para guardarla con cero episodios. Con **Viendo**, escribe el número de episodios
-   ya vistos o usa los botones de suma y resta. Pulsa **Añadir a mi lista**. Al alcanzar el total conocido
-   se guarda **Completado**. Si el total es desconocido, decide tú cuándo marcarlo. El estado puede
-   corregirse con **Guardar cambios**.
-5. En **Mi lista**, pulsa **+ 1 episodio** para avanzar sin abrir la ficha. Los filtros y el orden
-   permiten recuperar una temporada. Reinicia el servicio y comprueba que permanece el progreso.
-6. **Quitar de mi lista** abre una confirmación. **Confirmar eliminación** borra el registro de esa
-   ficha de la lista. Las demás temporadas conservan su progreso.
+4. **Añadir a mi lista** la guarda en «Por ver». Si ya la empezaste, abre **Ya vi algunos episodios** y escribe cuántos.
+   Al alcanzar el total conocido se guarda **Completado**. Si el total es desconocido, decide tú cuándo marcarlo.
+5. **Marcar ep. 8 como visto** suma un episodio. También está en **Mi lista** y en **Seguir viendo**, en la portada.
+   ¿Te equivocaste? Pulsa **Deshacer** en el aviso.
+6. **Corregir el registro** permite cambiar el estado, los episodios, la nota y las fechas. Dentro está **Quitar de mi lista**,
+   que pide confirmación. Las demás temporadas conservan su progreso.
+
+### Traer y llevarte tu lista
+
+En **Mi lista**, **Importar** acepta el archivo `.xml` o `.xml.gz` que MyAnimeList entrega con la opción «Export», y el archivo de esta
+aplicación. Verás una vista previa antes de guardar nada. Lo que no se identifique con seguridad queda en **Obras por identificar**, con sus datos,
+para que elijas tú la ficha. **Exportar** descarga tu lista en un formato abierto. Detalles y límites en
+[LIBRARY_IMPORT.md](../phase2/LIBRARY_IMPORT.md).
 
 Con JavaScript desactivado, cambia el estado y el número en los campos nativos antes de enviar el formulario.
 Con teclado, usa Tab, el enlace inicial **Saltar al contenido** y Enter para buscar. Al escribir en japonés
@@ -90,6 +96,7 @@ Usa la misma ruta las siguientes veces. Cambiarla muestra un perfil distinto.
 | Dentro de la carpeta base | Función |
 |---|---|
 | `mvp/library.sqlite` | Lista y progreso. Contiene también los datos mínimos de la ficha al guardarla |
+| `mvp/backups/` | Copias de la lista: una por día de uso y una antes de cada importación. Quedan las diez últimas |
 | `mvp/current` | Letra de la copia activa, `a` o `b` |
 | `mvp/a/` y `mvp/b/` | Índice y datos de origen de cada copia |
 | `mvp/cache/wikidata/` | Respuestas para reanudar lecturas. Vigencia normal de siete días |
@@ -106,7 +113,7 @@ el perfil actual, coloca la copia bajo otra carpeta base y usa `ANIME_POC_DATA_D
 .\.venv\Scripts\python.exe -m anime_project prepare --offline
 ```
 
-Son órdenes independientes. `audit` informa de los mínimos y anomalías. `prepare` actualiza reutilizando la
+Son órdenes independientes. `audit` informa de los mínimos y anomalías; con `--details carpeta` escribe además cada error, aviso y candidato. `prepare` actualiza reutilizando la
 caché válida. `prepare --offline` reconstruye desde los datos de origen de la copia activa. Ambas preparaciones
 escriben primero una copia de trabajo y cambian la referencia al final. No modifican la lista.
 Solo se conservan dos ubicaciones de catálogo, así que guarda una copia externa antes de otras actualizaciones.
@@ -119,7 +126,17 @@ seguridad. Elige la letra de la carpeta que quieras volver a activar. Para la ca
 ```
 
 La orden verifica el índice, los mínimos y la huella de los datos de origen antes de cambiar `current`.
-No recupera registros de tu lista que hayas eliminado. Para eso necesitas una copia de `library.sqlite`.
+No recupera registros de tu lista que hayas eliminado. Para eso están las copias de la lista.
+
+**Recuperar la lista.** Cierra la aplicación. La primera orden enumera las copias y la segunda recupera una. La lista que estaba en uso se aparta
+con otro nombre, no se borra.
+
+```powershell
+.\.venv\Scripts\python.exe -m anime_project restore-list
+.\.venv\Scripts\python.exe -m anime_project restore-list library-20270102-101500-000000.sqlite
+```
+
+**Al actualizar el programa**, la copia del catálogo se reconstruye sola y sin conexión en el siguiente arranque. La lista antigua se adapta después de guardar una copia.
 
 ## Problemas habituales
 
@@ -129,6 +146,7 @@ No recupera registros de tu lista que hayas eliminado. Para eso necesitas una co
 | La descarga se interrumpe | Conserva la caché, respeta la espera comunicada y repite `prepare`. Si había una copia activa puedes seguir usándola |
 | La actualización avisa de pérdidas | No fuerces el cambio. Ejecuta `audit` sobre la copia vigente y revisa la descarga antes de reintentar |
 | El formulario caducó o cambió en otra pestaña | Recarga y comprueba el número actual antes de volver a guardar |
+| «Tu lista está dañada» | No se ha tocado el archivo. Recupera una copia con `restore-list` |
 | No se ve una ficha de la lista | Quita los filtros y verifica la carpeta de datos. Los navegadores comparten el perfil del servidor local |
 | No hay caracteres japoneses legibles | Revisa la disponibilidad de fuentes japonesas del sistema. No se descargan fuentes al navegar |
 | La instalación no encuentra `anime_project` | Usa el intérprete del entorno e instala de nuevo desde la carpeta del proyecto. Para cambiar el código consulta [Desarrollo](DEVELOPMENT.md) |

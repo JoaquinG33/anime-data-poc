@@ -20,7 +20,9 @@ correcta. La utilidad para espectadores todavía requiere observar a personas re
 ## Alcance de la alfa privada
 
 - Explorar, buscar, distinguir versiones, consultar la procedencia y navegar entre temporadas y obras relacionadas.
-- Guardar la intención de ver una obra y actualizar episodios vistos en una lista personal local.
+- Guardar la intención de ver una obra y actualizar episodios vistos en una lista personal local, con nota y fechas opcionales.
+- Traer una lista de MyAnimeList desde su archivo y llevarse la propia en un [formato abierto](docs/phase2/LIBRARY_IMPORT.md). Lo que no se
+  identifica con seguridad queda pendiente, sin perder datos.
 - Presentar las lagunas sin rellenarlas. Una serie sin desglose se identifica como tal. Las fuentes conservan
   sus propios nombres y fechas con su precisión original.
 - Decisión delegada para esta versión: navegador, Python y SQLite en un equipo, un perfil local, interfaz en

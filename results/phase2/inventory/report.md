@@ -1,6 +1,6 @@
 # Inventario del catálogo
 
-Copia `375238c9a680`. Generado por `audit --details`.
+Copia `f959a1acfbf2`. Generado por `audit --details`.
 
 ## Errores: 0
 

@@ -43,12 +43,16 @@ de bases de datos, una compilación de frontend ni un servicio remoto propio.
 
 | Módulo de `src/anime_project/` | Responsabilidad |
 |---|---|
-| `source.py` | Lee las clases y lotes del adaptador de Wikidata con WDQS v2. Repara Unicode, añade etiquetas y alias en español, calificadores de orden y nombres de franquicia. Descarta identificadores de otras bases |
+| `source.py` | Lee las clases y lotes del adaptador de Wikidata con WDQS v2. Repara Unicode, añade etiquetas y alias en español, calificadores de orden y nombres de franquicia. De otras bases conserva solo el identificador de MyAnimeList y AniList que declara Wikidata, para leer listas exportadas |
 | `projection.py` | Decide qué puede navegarse. Utiliza el catálogo de la PoC con un solo proveedor, crea índices y conserva dudas y motivos de exclusión |
+| `placement.py` | Lee del título el número o la serie que falta. **Congelado**: su huella está en `results/phase2/` |
+| `consistency.py` | Contradicciones entre una serie y sus temporadas, separadas en aviso y nota |
+| `inventory.py` | Inventario de errores, avisos y candidatos del catálogo activo |
 | `audit.py` | Verifica estructura, claves, procedencia, títulos indexados, fecha y precisión, mínimos y pérdidas frente a la copia anterior |
 | `release.py` | Serializa la preparación y cambia una referencia pequeña entre dos ubicaciones. Permite una recuperación voluntaria y verificada |
 | `queries.py` | Filtros permitidos, ranking, páginas, detalle, secuelas, franquicias y accesos a temporadas. No hace peticiones remotas |
-| `library.py` | Registro por ficha, revisiones de escritura, alcance y límites de progreso |
+| `library.py` | Registro por ficha, revisiones de escritura, alcance, límites, versión del esquema, copias y recuperación |
+| `transfer/` | Importar y exportar listas. Ver [LIBRARY_IMPORT.md](../phase2/LIBRARY_IMPORT.md) |
 | `presentation.py` | Etiquetas en español, fecha según precisión, alias y nombres de estudio y género |
 | `web.py` y `templates/` | Rutas HTML, sesiones, protección de escritura, errores y redirección tras enviar |
 | `static/app.css` y `static/app.js` | Diseño adaptable, foco, avisos y controles opcionales. Ver [sistema visual](../../DESIGN.md) |
@@ -77,8 +81,9 @@ de bases de datos, una compilación de frontend ni un servicio remoto propio.
   `timePrecision` limita las fechas al año, mes o día declarado. Se prefiere P580 y se admite P577 para
   el estreno. Los avisos entre fechas comparan solo la precisión compartida.
 - Una temporada requiere un único progenitor P179 navegable de TV y un ordinal positivo P1545 inequívoco,
-  vinculado al mismo progenitor. Se comprueban colisiones incluso con aspirantes ocultos. El orden no se
-  deriva del título, el año ni el número de episodios. P155 y P156 expresan continuidad y P8345 franquicia.
+  vinculado al mismo progenitor. Se comprueban colisiones incluso con aspirantes ocultos. Si falta uno de los dos datos, se lee del título con
+  `placement.py`, solo si un único resultado es coherente, y la ficha lo dice. El año y el número de episodios nunca deciden el orden.
+  Ver [ALGORITHM_EVALUATION.md](../phase2/ALGORITHM_EVALUATION.md). P155 y P156 expresan continuidad y P8345 franquicia.
   Las fuentes de contraste y Annict permanecen fuera de la aplicación.
 - `season_number` y `franchise_title` se registran en `anime_project/__init__.py`. No los muevas a
   `anime_poc/models.py`: ese archivo está congelado por la auditoría de la [PoC 2.1](../poc2_1/RESULTS.md).
@@ -104,7 +109,8 @@ comprobación de procedencia ni es una firma de autenticidad.
 ### Lectura, edición y límites
 
 - Cada petición abre `library.sqlite` como base principal y adjunta el catálogo en modo de lectura.
-  Se sirven `/`, `/anime/<id>`, `/list` y `/about`. Solo `POST /list/<id>` cambia el registro.
+  Se sirven `/`, `/anime/<id>`, `/list`, `/about`, `/export` y las páginas de `/import`. Solo `POST /list/<id>` y los `POST` de
+  `/import` escriben, siempre en la base personal. `library.write` es el único punto que guarda un registro.
   Los filtros se validan y se pasan como parámetros SQL. El orden proviene de una tabla cerrada.
 - Se normaliza con `title_key`. La consulta admite 300 caracteres y devuelve páginas de 20 fichas.
   Se priorizan ID y coincidencias exactas, después prefijos y subcadenas. Un sufijo de temporada añade
@@ -142,6 +148,7 @@ $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $PWD 'var\playwright'
 & $python -m playwright install firefox webkit
 npm.cmd install --prefix var/access --no-package-lock --no-save --no-audit --no-fund --ignore-scripts axe-core@4.14.1
 $axe = 'var/access/node_modules/axe-core/axe.min.js'
+# --part 1280, 360 o sizes reparte el recorrido en procesos paralelos
 foreach ($channel in 'chrome','firefox','webkit') {
     & $python tests\mvp\browser_check.py --channel $channel --axe $axe --screenshots "var/review-$channel"
     if ($LASTEXITCODE -ne 0) { throw "Fallo del navegador $channel" }

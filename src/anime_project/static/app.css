@@ -11,6 +11,7 @@
   --pencil: #1a5c99;
   --pencil-deep: #12436f;
   --pencil-wash: #dcebf7;
+  --pencil-fill: #bcd8ef;
   --correction: #a8321f;
   --correction-wash: #fbeae6;
 
@@ -232,7 +233,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 }
 .spine.initial { align-items: center; }
 .spine.initial > span { font-size: 1.125rem; writing-mode: horizontal-tb; letter-spacing: 0; }
-.spine svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; fill: #bcd8ef; }
+.spine svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; fill: var(--pencil-fill); }
 .spine.watching, .spine.completed, .spine.paused { border-color: var(--pencil); }
 .spine.planned { border: 1px dashed var(--pencil); background: var(--sheet); }
 .spine.dropped svg { fill: var(--rule); }

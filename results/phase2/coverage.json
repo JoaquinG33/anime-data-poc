@@ -1,0 +1,492 @@
+{
+ "inside": {
+  "fingerprint": "f959a1acfbf210a3eb9a5da636e16b87f9370733876f702d64054e4d01ae2444",
+  "later_seasons": 909,
+  "series_with_seasons": 481,
+  "kinds": {
+   "movie": {
+    "-1999": {
+     "works": 379,
+     "day": 245,
+     "month or year only": 134,
+     "episodes": 2,
+     "studio": 262,
+     "sequel or prequel": 89,
+     "title ja": 360,
+     "title en": 376,
+     "title es": 220
+    },
+    "2000-2019": {
+     "works": 588,
+     "day": 440,
+     "month or year only": 148,
+     "episodes": 0,
+     "studio": 400,
+     "sequel or prequel": 169,
+     "title ja": 542,
+     "title en": 584,
+     "title es": 355
+    },
+    "2020-": {
+     "works": 304,
+     "day": 277,
+     "month or year only": 27,
+     "episodes": 0,
+     "studio": 174,
+     "sequel or prequel": 80,
+     "title ja": 279,
+     "title en": 300,
+     "title es": 107
+    },
+    "all": {
+     "works": 1362,
+     "day": 962,
+     "month or year only": 309,
+     "episodes": 2,
+     "studio": 857,
+     "sequel or prequel": 349,
+     "title ja": 1236,
+     "title en": 1329,
+     "title es": 685
+    },
+    "undated": {
+     "works": 91,
+     "day": 0,
+     "month or year only": 0,
+     "episodes": 0,
+     "studio": 21,
+     "sequel or prequel": 11,
+     "title ja": 55,
+     "title en": 69,
+     "title es": 3
+    }
+   },
+   "ona": {
+    "2000-2019": {
+     "works": 89,
+     "day": 76,
+     "month or year only": 13,
+     "episodes": 57,
+     "studio": 41,
+     "sequel or prequel": 4,
+     "title ja": 73,
+     "title en": 87,
+     "title es": 25
+    },
+    "2020-": {
+     "works": 104,
+     "day": 100,
+     "month or year only": 4,
+     "episodes": 55,
+     "studio": 48,
+     "sequel or prequel": 8,
+     "title ja": 91,
+     "title en": 102,
+     "title es": 24
+    },
+    "all": {
+     "works": 261,
+     "day": 176,
+     "month or year only": 17,
+     "episodes": 123,
+     "studio": 104,
+     "sequel or prequel": 12,
+     "title ja": 207,
+     "title en": 242,
+     "title es": 52
+    },
+    "undated": {
+     "works": 68,
+     "day": 0,
+     "month or year only": 0,
+     "episodes": 11,
+     "studio": 15,
+     "sequel or prequel": 0,
+     "title ja": 43,
+     "title en": 53,
+     "title es": 3
+    }
+   },
+   "ova": {
+    "-1999": {
+     "works": 338,
+     "day": 281,
+     "month or year only": 57,
+     "episodes": 180,
+     "studio": 189,
+     "sequel or prequel": 29,
+     "title ja": 308,
+     "title en": 338,
+     "title es": 70
+    },
+    "2000-2019": {
+     "works": 417,
+     "day": 347,
+     "month or year only": 70,
+     "episodes": 218,
+     "studio": 205,
+     "sequel or prequel": 52,
+     "title ja": 354,
+     "title en": 413,
+     "title es": 65
+    },
+    "2020-": {
+     "works": 18,
+     "day": 17,
+     "month or year only": 1,
+     "episodes": 7,
+     "studio": 8,
+     "sequel or prequel": 2,
+     "title ja": 18,
+     "title en": 18,
+     "title es": 3
+    },
+    "all": {
+     "works": 984,
+     "day": 645,
+     "month or year only": 128,
+     "episodes": 438,
+     "studio": 433,
+     "sequel or prequel": 96,
+     "title ja": 837,
+     "title en": 967,
+     "title es": 162
+    },
+    "undated": {
+     "works": 211,
+     "day": 0,
+     "month or year only": 0,
+     "episodes": 33,
+     "studio": 31,
+     "sequel or prequel": 13,
+     "title ja": 157,
+     "title en": 198,
+     "title es": 24
+    }
+   },
+   "season": {
+    "-1999": {
+     "works": 30,
+     "day": 30,
+     "month or year only": 0,
+     "episodes": 28,
+     "studio": 17,
+     "sequel or prequel": 4,
+     "title ja": 26,
+     "title en": 30,
+     "title es": 5
+    },
+    "2000-2019": {
+     "works": 422,
+     "day": 398,
+     "month or year only": 24,
+     "episodes": 390,
+     "studio": 218,
+     "sequel or prequel": 13,
+     "title ja": 371,
+     "title en": 421,
+     "title es": 66
+    },
+    "2020-": {
+     "works": 442,
+     "day": 411,
+     "month or year only": 31,
+     "episodes": 361,
+     "studio": 183,
+     "sequel or prequel": 5,
+     "title ja": 390,
+     "title en": 427,
+     "title es": 260
+    },
+    "all": {
+     "works": 1376,
+     "day": 839,
+     "month or year only": 55,
+     "episodes": 955,
+     "studio": 438,
+     "sequel or prequel": 63,
+     "title ja": 992,
+     "title en": 1360,
+     "title es": 448
+    },
+    "undated": {
+     "works": 482,
+     "day": 0,
+     "month or year only": 0,
+     "episodes": 176,
+     "studio": 20,
+     "sequel or prequel": 41,
+     "title ja": 205,
+     "title en": 482,
+     "title es": 117
+    }
+   },
+   "short": {
+    "-1999": {
+     "works": 57,
+     "day": 18,
+     "month or year only": 39,
+     "episodes": 0,
+     "studio": 18,
+     "sequel or prequel": 2,
+     "title ja": 45,
+     "title en": 55,
+     "title es": 14
+    },
+    "2000-2019": {
+     "works": 66,
+     "day": 29,
+     "month or year only": 37,
+     "episodes": 0,
+     "studio": 31,
+     "sequel or prequel": 1,
+     "title ja": 46,
+     "title en": 62,
+     "title es": 24
+    },
+    "2020-": {
+     "works": 11,
+     "day": 11,
+     "month or year only": 0,
+     "episodes": 0,
+     "studio": 4,
+     "sequel or prequel": 0,
+     "title ja": 8,
+     "title en": 11,
+     "title es": 0
+    },
+    "all": {
+     "works": 141,
+     "day": 58,
+     "month or year only": 76,
+     "episodes": 0,
+     "studio": 53,
+     "sequel or prequel": 3,
+     "title ja": 103,
+     "title en": 133,
+     "title es": 38
+    },
+    "undated": {
+     "works": 7,
+     "day": 0,
+     "month or year only": 0,
+     "episodes": 0,
+     "studio": 0,
+     "sequel or prequel": 0,
+     "title ja": 4,
+     "title en": 5,
+     "title es": 0
+    }
+   },
+   "special": {
+    "-1999": {
+     "works": 26,
+     "day": 26,
+     "month or year only": 0,
+     "episodes": 4,
+     "studio": 20,
+     "sequel or prequel": 1,
+     "title ja": 26,
+     "title en": 26,
+     "title es": 10
+    },
+    "2000-2019": {
+     "works": 34,
+     "day": 33,
+     "month or year only": 1,
+     "episodes": 13,
+     "studio": 22,
+     "sequel or prequel": 2,
+     "title ja": 32,
+     "title en": 33,
+     "title es": 2
+    },
+    "2020-": {
+     "works": 12,
+     "day": 10,
+     "month or year only": 2,
+     "episodes": 2,
+     "studio": 6,
+     "sequel or prequel": 2,
+     "title ja": 8,
+     "title en": 12,
+     "title es": 1
+    },
+    "all": {
+     "works": 84,
+     "day": 69,
+     "month or year only": 3,
+     "episodes": 19,
+     "studio": 49,
+     "sequel or prequel": 5,
+     "title ja": 75,
+     "title en": 81,
+     "title es": 13
+    },
+    "undated": {
+     "works": 12,
+     "day": 0,
+     "month or year only": 0,
+     "episodes": 0,
+     "studio": 1,
+     "sequel or prequel": 0,
+     "title ja": 9,
+     "title en": 10,
+     "title es": 0
+    }
+   },
+   "tv": {
+    "-1999": {
+     "works": 901,
+     "day": 887,
+     "month or year only": 14,
+     "episodes": 775,
+     "studio": 639,
+     "sequel or prequel": 64,
+     "title ja": 866,
+     "title en": 893,
+     "title es": 302
+    },
+    "2000-2019": {
+     "works": 2275,
+     "day": 2248,
+     "month or year only": 27,
+     "episodes": 1916,
+     "studio": 1599,
+     "sequel or prequel": 174,
+     "title ja": 1981,
+     "title en": 2219,
+     "title es": 618
+    },
+    "2020-": {
+     "works": 1296,
+     "day": 1189,
+     "month or year only": 107,
+     "episodes": 939,
+     "studio": 978,
+     "sequel or prequel": 33,
+     "title ja": 1147,
+     "title en": 1227,
+     "title es": 294
+    },
+    "all": {
+     "works": 4743,
+     "day": 4324,
+     "month or year only": 148,
+     "episodes": 3655,
+     "studio": 3247,
+     "sequel or prequel": 287,
+     "title ja": 4169,
+     "title en": 4526,
+     "title es": 1224
+    },
+    "undated": {
+     "works": 271,
+     "day": 0,
+     "month or year only": 0,
+     "episodes": 25,
+     "studio": 31,
+     "sequel or prequel": 16,
+     "title ja": 175,
+     "title en": 187,
+     "title es": 10
+    }
+   }
+  }
+ },
+ "television": {
+  "2003-2019 first broadcasts": {
+   "broadcasts": 3188,
+   "own work": 1919,
+   "only in a source that is not used here": 756,
+   "own season": 289,
+   "nothing found in PoC 2": 120,
+   "only the series": 37,
+   "record hidden here": 37,
+   "work with seasons": 30
+  },
+  "2003-2019 later seasons": {
+   "broadcasts": 346,
+   "only in a source that is not used here": 147,
+   "own season": 80,
+   "own work": 61,
+   "only the series": 34,
+   "nothing found in PoC 2": 21,
+   "record hidden here": 2,
+   "work with seasons": 1
+  },
+  "2020-2026 first broadcasts": {
+   "broadcasts": 1456,
+   "own work": 966,
+   "own season": 246,
+   "nothing found in PoC 2": 131,
+   "only the series": 44,
+   "only in a source that is not used here": 38,
+   "work with seasons": 22,
+   "record hidden here": 9
+  },
+  "2020-2026 later seasons": {
+   "broadcasts": 384,
+   "own season": 184,
+   "only the series": 126,
+   "nothing found in PoC 2": 37,
+   "only in a source that is not used here": 19,
+   "own work": 18
+  }
+ },
+ "earlier": {
+  "fingerprint": "6277b7b178c4aaa9675fb97628a873adeafbf324b152bc0ebd3b934074f92e98",
+  "later_seasons": 862,
+  "series_with_seasons": 449,
+  "works": {
+   "movie": 1360,
+   "ona": 259,
+   "ova": 983,
+   "season": 1303,
+   "short": 141,
+   "special": 84,
+   "tv": 4741
+  },
+  "television": {
+   "2003-2019 first broadcasts": {
+    "broadcasts": 3188,
+    "own work": 1922,
+    "only in a source that is not used here": 756,
+    "own season": 277,
+    "nothing found in PoC 2": 120,
+    "record hidden here": 49,
+    "only the series": 37,
+    "work with seasons": 27
+   },
+   "2003-2019 later seasons": {
+    "broadcasts": 346,
+    "only in a source that is not used here": 147,
+    "own season": 73,
+    "own work": 61,
+    "only the series": 34,
+    "nothing found in PoC 2": 21,
+    "record hidden here": 9,
+    "work with seasons": 1
+   },
+   "2020-2026 first broadcasts": {
+    "broadcasts": 1456,
+    "own work": 970,
+    "own season": 233,
+    "nothing found in PoC 2": 131,
+    "only the series": 44,
+    "only in a source that is not used here": 38,
+    "record hidden here": 22,
+    "work with seasons": 18
+   },
+   "2020-2026 later seasons": {
+    "broadcasts": 384,
+    "own season": 179,
+    "only the series": 124,
+    "nothing found in PoC 2": 37,
+    "only in a source that is not used here": 19,
+    "own work": 18,
+    "record hidden here": 7
+   }
+  }
+ }
+}
