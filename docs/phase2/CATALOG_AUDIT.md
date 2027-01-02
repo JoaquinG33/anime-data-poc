@@ -83,6 +83,8 @@ python -m anime_project audit --details var/inventario # además, cada caso
 - El resultado no depende del orden ni del proceso: se comprobó en otro proceso y con otra semilla de Python.
 - `prepare` informa de lo que cambia: fichas nuevas, retiradas, movidas y editadas. Se detiene si se pierde más del 2 %.
 - Una regla de colocación que actúe sin decirlo en la ficha es un **error**.
+- Las 51 fichas cuyo número o serie se leyó del título están en `findings.csv` como `ordinal_from_title` (42) y `series_from_title` (9). **Conviene que una persona las mire:**
+  la medida de la regla se hizo con fichas mejor documentadas que estas.
 
 ## Integridad y recuperación
 
@@ -94,7 +96,12 @@ Probado sobre copias, nunca sobre la lista personal:
 | Restos de una preparación interrumpida | Se limpian en la siguiente |
 | Programa más nuevo que la copia | Se reconstruye sin conexión y la lista no cambia |
 | Copia activa dañada | `recover` verifica y activa la otra |
+| Corte mientras se guarda un registro | Al volver a abrir se recupera la lista anterior al corte |
 | Lista dañada o de una versión más nueva | No se toca y se explica qué hacer |
+| Otro programa tiene abierta la lista | Se dice así. No se confunde con un daño |
+| Una copia de la lista dañada | Se señala, y las demás se pueden recuperar |
+| Cuatro arranques a la vez, 24 rondas | Ningún fallo y ningún registro perdido |
+| Corte mientras se recupera una copia | Se termina en el siguiente arranque |
 | Corte al adaptar la lista antigua | La lista queda como estaba |
 | Fallo a mitad de una importación | No se guarda nada y la vista previa sigue disponible |
 | Paquete instalado en un entorno limpio, sin red | Misma huella del catálogo y progreso conservado |

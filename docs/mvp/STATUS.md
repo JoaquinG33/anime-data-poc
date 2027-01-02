@@ -1,5 +1,30 @@
 # Seguimiento de Anime Project
 
+## Fase 2, al 02-01-2027
+
+**Técnicamente completada, pendiente de validación independiente**, en la rama local `feature/phase-2`. Ver el [dictamen](../phase2/PHASE_2_DECISION.md).
+
+| | Antes | Ahora |
+|---|---:|---:|
+| Fichas / temporadas | 8.871 / 1.303 | 8.951 / 1.376 |
+| Fichas ocultas por dudas | 530 | 450 |
+| Errores de estructura | 0 | 0 |
+| Estados de la lista | 3 | 5, con nota y fechas |
+| Importar y exportar | No | MyAnimeList y formato abierto |
+
+- **Interfaz nueva**, comprobada en tres navegadores y siete anchos. Nadie ajeno la ha probado.
+- **La lista se adapta sola** la primera vez que se abre esta versión, con copia previa. Para volver a una copia: `python -m anime_project restore-list`.
+- **Bloqueado en este equipo:** la auditoría ciega de la PoC 2.1. Falta su material.
+
+**Siguiente, por orden:**
+
+1. Auditoría ciega, en el equipo que tiene `data/poc2_1/`.
+2. Importar una exportación real de MyAnimeList, en una copia de prueba.
+3. Cinco personas con la [guía de evaluación](../phase2/FIRST_USE_GUIDE.md).
+4. Revisión de una muestra por una persona experta.
+
+Lo que sigue es el registro de la primera entrega.
+
 ## Estado al 01-01-2027
 
 **Alfa local 0.2.0a1 verificada** en `feature/local-mvp`. Se puede buscar, distinguir temporadas y

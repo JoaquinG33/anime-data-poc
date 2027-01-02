@@ -1,5 +1,7 @@
 # Fase 2: plan y seguimiento
 
+**Terminado el 02-01-2027**, salvo T2, que está bloqueada. Dictamen en [PHASE_2_DECISION.md](PHASE_2_DECISION.md).
+
 Abierto el 01-01-2027. Rama `feature/phase-2`, creada desde `research/catalog-poc-2.1` (`9d1c354`).
 Este documento es el punto de reanudación: dice qué se hizo, qué falta y por qué.
 
@@ -32,12 +34,12 @@ Estados: pendiente, en curso, hecho, bloqueado.
 | T3 | Inventario cuantitativo del catálogo | – | Cada problema con recuento, gravedad e impacto, antes de corregir | Hecho |
 | T4 | Auditoría estructural recurrente | T3 | Orden que distingue error, aviso y candidato, reproducible en otro proceso | Hecho |
 | T5 | Mejoras del algoritmo | T3 | Hipótesis, medida en desarrollo, comprobación en la mitad apartada y decisión escrita | Hecho |
-| T6 | Cobertura | T3 | Cifras con denominador y límites, sin datos de contraste en el catálogo | Pendiente |
-| T7 | Arquitectura y fallos simulados | – | Escenarios probados en copias; lista personal intacta | En curso |
-| T8 | Interfaz | – | Flujo de seis pasos sin instrucciones, siete anchos, sin infracciones automáticas | Pendiente |
-| T9 | Segunda auditoría | T3–T8 | Revisión crítica propia e independiente, hallazgos resueltos o anotados | Pendiente |
-| T11 | Importar bibliotecas externas y exportar la propia (pedido durante la sesión) | T5, T8 | Archivo de MyAnimeList importado con vista previa, sin duplicados ni pérdidas; formato abierto de exportación | Pendiente |
-| T10 | Documentos y dictamen | Todo | Los entregables describen el estado real | Pendiente |
+| T6 | Cobertura | T3 | Cifras con denominador y límites, sin datos de contraste en el catálogo | Hecho: [cobertura](CATALOG_COVERAGE.md) |
+| T7 | Arquitectura y fallos simulados | – | Escenarios probados en copias; lista personal intacta | Hecho: [validación](PHASE_2_VALIDATION.md) |
+| T8 | Interfaz | – | Flujo de seis pasos sin instrucciones, siete anchos, sin infracciones automáticas | Hecho, sin probar con personas: [interfaz](UI_REFINEMENT.md) |
+| T9 | Segunda auditoría | T3–T8 | Revisión crítica propia e independiente, hallazgos resueltos o anotados | Hecho: [segunda revisión](PHASE_2_VALIDATION.md#segunda-revisión) |
+| T11 | Importar bibliotecas externas y exportar la propia (pedido durante la sesión) | T5, T8 | Archivo de MyAnimeList importado con vista previa, sin duplicados ni pérdidas; formato abierto de exportación | Hecho, sin probar con un archivo real: [importación](LIBRARY_IMPORT.md) |
+| T10 | Documentos y dictamen | Todo | Los entregables describen el estado real | Hecho |
 
 ## Reglas de trabajo para T5
 

@@ -14,22 +14,23 @@ un identificador único de MyAnimeList. Se usa solo para medir. Repetible con `s
 
 | Obras de MyAnimeList | Total | Vinculadas solas | Sin ninguna ficha |
 |---|---|---|---|
-| Series de TV desde 2020 | 2.052 | **61,7 %** | 30,1 % |
-| Todas las series de TV | 8.713 | **48,5 %** | 43,8 % |
-| OVA | 4.267 | 14,8 % | 80,5 % |
+| Series de TV desde 2020 | 2.052 | **61,5 %** | 30,1 % |
+| Todas las series de TV | 8.713 | **48,3 %** | 43,8 % |
+| OVA | 4.267 | 14,7 % | 80,5 % |
 | Películas | 5.059 | 11,6 % | 77,7 % |
 | ONA | 4.416 | 4,4 % | 93,3 % |
 | Especiales | 8.066 | 1,9 % | 96,4 % |
-| **Todas** | 30.553 | **19,0 %** | 75,6 % |
+| **Todas** | 30.553 | **18,9 %** | 75,6 % |
 
 - El límite es el catálogo, no el emparejador: casi todo lo pendiente no tiene ficha aquí.
 - **No es lo que verá una persona.** Cada obra cuenta igual, sea famosa o desconocida, e incluye producciones no japonesas. Una lista
   normal tendrá más series conocidas, pero no hay datos para decir cuánto.
 - Lo que no se reconoce **no se pierde**: queda en «Obras por identificar» con todos sus datos.
 
-**¿Se equivoca al vincular?** El emparejador no mira el año de estreno, así que el año sirve de contraste. De 5.405 vínculos con año en
-las dos partes, 5.304 coinciden, 79 difieren en un año y 22 (0,4 %) en más. De esos 22 se miraron los 9 de la mitad de desarrollo: eran la
-misma obra con una fecha discutible en Wikidata. Este contraste no detecta una confusión entre dos obras del mismo año.
+**¿Se equivoca al vincular?** El emparejador no mira el año de estreno, así que el año sirve de contraste. De 5.390 vínculos con año en
+las dos partes, 5.288 coinciden, 80 difieren en un año y 22 (0,4 %) en más. Se miraron 9 de esos casos, todos de la mitad de desarrollo: eran la
+misma obra con una fecha discutible en Wikidata. Los demás están sin mirar. Este contraste no detecta una confusión entre dos obras del mismo año.
+Otras 4 obras se vinculan si llegan solas, pero chocan con otra si van en la misma lista: ahí alguna sobra.
 
 ## Plataformas
 
@@ -66,13 +67,17 @@ Hacen falta **dos señales independientes y ninguna contradicción**. Si no, dec
 | Título idéntico y número de episodios, con más de uno | Ficha sin identificador | Se vincula |
 | Solo identificador o solo título | – | Pendiente |
 | Otro formato, otra temporada, otros episodios, segunda mitad | 24 episodios frente a 26 | Pendiente |
+| El título dice «temporada 3» y la ficha es la serie entera | – | Pendiente |
+| La ficha ya tiene otro identificador del mismo sitio | Una nueva versión con igual título y episodios | Pendiente |
+| La ficha tiene varios identificadores del mismo sitio | Agrupa una serie y su versión web | Solo se vincula si coinciden identificador, título y episodios |
 | Dos obras del archivo para una ficha | Dos mitades de una temporada | Pendientes las dos |
 
 - El identificador solo no basta: en Wikidata puede apuntar a otra obra o a una ficha que agrupa varias temporadas.
 - Si el identificador está en la serie completa, se entiende la primera temporada solo cuando coincide el número de episodios.
 - El número de temporada se lee con el motor de la PoC 2.1 (`names.parse`), sin modificarlo.
 - Los identificadores salen de Wikidata (propiedades P4086 y P8729, CC0): 6.922 de MyAnimeList y 6.863 de AniList. No se usa ninguna tabla de equivalencias ajena.
-- Las reglas se fijaron **antes** de medir y no se han cambiado con el resultado.
+- Las reglas se fijaron **antes** de medir. Después se endurecieron tres, por la [revisión independiente](PHASE_2_VALIDATION.md#segunda-revisión) y no para mejorar la cifra: 55 de
+  5.835 vínculos pasaron a pendientes y no apareció ninguno nuevo.
 
 ## Recorrido
 
@@ -83,7 +88,8 @@ Hacen falta **dos señales independientes y ninguna contradicción**. Si no, dec
 
 | Situación | Qué ocurre |
 |---|---|
-| Mismo archivo otra vez | No cambia nada |
+| Mismo archivo otra vez | No cambia nada. Si editaste o quitaste algo aquí, lo enseña y por defecto conserva lo tuyo |
+| La lista cambia entre la vista previa y la confirmación | No se importa hasta mirar la vista previa otra vez |
 | Archivo más reciente | Se actualiza lo que no se tocó aquí |
 | La persona cambió algo aquí | Se conserva lo suyo, salvo que elija «Usar los datos del archivo» |
 | La persona quitó la obra de su lista | No vuelve sola |
@@ -101,8 +107,10 @@ invertidas no se copian. El valor original se conserva.
 | Riesgo | Defensa |
 |---|---|
 | Entidades XML, lectura de archivos o de red | Se rechaza cualquier tipo de documento o entidad antes de interpretarlo |
-| Archivo que se expande sin límite | 8 MB subidos y 64 MB descomprimidos, comprobados mientras se descomprime |
-| Demasiadas obras, niveles o texto | 50.000 obras, 8 niveles y 20.000 caracteres por valor |
+| Archivo que se expande sin límite | 8 MB subidos y 32 MB descomprimidos, comprobados mientras se descomprime |
+| Demasiadas obras, niveles o texto | 50.000 obras, 8 niveles, 300 caracteres por título y 20.000 por cualquier otro valor |
+| Archivo pequeño que ocupa mucha memoria | Los elementos se cuentan antes de interpretarlo |
+| Fechas que no existen | Se avisa y se importa la obra sin esa fecha |
 | JSON manipulado | Se comprueba campo por campo |
 | Archivo cortado o de otro tipo | Mensaje que dice qué pasa y qué hacer; no se guarda nada |
 | Envío desde otra web | Mismo control de origen y token que el resto de formularios |

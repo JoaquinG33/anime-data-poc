@@ -96,7 +96,7 @@ Usa la misma ruta las siguientes veces. Cambiarla muestra un perfil distinto.
 | Dentro de la carpeta base | Función |
 |---|---|
 | `mvp/library.sqlite` | Lista y progreso. Contiene también los datos mínimos de la ficha al guardarla |
-| `mvp/backups/` | Copias de la lista: una por día de uso y una antes de cada importación. Quedan las diez últimas |
+| `mvp/backups/` | Copias de la lista: una por día de uso y una antes de cada importación. Quedan las diez últimas de cada tipo |
 | `mvp/current` | Letra de la copia activa, `a` o `b` |
 | `mvp/a/` y `mvp/b/` | Índice y datos de origen de cada copia |
 | `mvp/cache/wikidata/` | Respuestas para reanudar lecturas. Vigencia normal de siete días |

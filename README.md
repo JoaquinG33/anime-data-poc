@@ -4,9 +4,10 @@ Alfa local para buscar anime, distinguir temporadas y retomar el visionado. Se a
 concepto sobre la viabilidad de un catálogo comercial. La aplicación usa únicamente datos estructurados de
 Wikidata. Las dos investigaciones conservan sus datos, criterios y conclusiones por separado.
 
-**Estado al 01-01-2027.** La copia verificada tiene 8.872 fichas, incluidas 1.303 temporadas asociadas
-a 449 series. Otras series solo permiten registrar la obra completa. El catálogo es parcial y la lista
-es privada para esta instalación. Annict ya se ha medido con [datos reales](docs/poc2/EXTENSION.md). Siguen
+**Estado al 02-01-2027.** La [fase 2](docs/phase2/PHASE_2_DECISION.md) está técnicamente completada, pendiente de validación
+independiente. La copia verificada tiene 8.951 fichas, incluidas 1.376 temporadas asociadas a 481 series.
+Otras series solo permiten registrar la obra completa. El catálogo es parcial y la lista es privada para esta
+instalación. Se puede importar una lista de MyAnimeList y exportar la propia. Annict ya se ha medido con [datos reales](docs/poc2/EXTENSION.md). Siguen
 pendientes la auditoría ciega de la [PoC 2.1](docs/poc2_1/RESULTS.md), la revisión por una persona experta y
 las condiciones de lanzamiento de la [PoC 2](docs/poc2/DECISION.md).
 
@@ -28,6 +29,7 @@ Abre [Anime Project en este equipo](http://127.0.0.1:8765/) y deja la consola ab
 1. Busca por título o alias en español, inglés o japonés. También puedes probar un identificador de Wikidata.
 2. Elige una temporada con los enlaces T1, T2 o abre la ficha de la serie para ver el desglose.
 3. Guarda tu estado y los episodios vistos. En **Mi lista**, usa el botón de un episodio para avanzar.
+4. Si ya tienes una lista en MyAnimeList, [impórtala](docs/phase2/LIBRARY_IMPORT.md) desde **Mi lista → Importar**.
 
 | Documento | Cuándo usarlo |
 |---|---|
@@ -36,6 +38,17 @@ Abre [Anime Project en este equipo](http://127.0.0.1:8765/) y deja la consola ab
 | [Seguimiento](docs/mvp/STATUS.md) y [verificación](docs/mvp/VALIDATION.md) | Consultar resultados, limitaciones y siguientes decisiones |
 | [Desarrollo](docs/mvp/DEVELOPMENT.md) y [diseño](DESIGN.md) | Modificar la aplicación y repetir las pruebas |
 | [Comprobaciones pendientes](docs/mvp/RESEARCH.md) | Revisión experta pendiente y medición de Annict |
+
+## Fase 2: consolidación del catálogo
+
+| Documento | Contenido |
+|---|---|
+| [PHASE_2_DECISION.md](docs/phase2/PHASE_2_DECISION.md) | **Dictamen** y lo que falta |
+| [CATALOG_AUDIT.md](docs/phase2/CATALOG_AUDIT.md) y [CATALOG_COVERAGE.md](docs/phase2/CATALOG_COVERAGE.md) | Errores, dudas y cobertura |
+| [ALGORITHM_EVALUATION.md](docs/phase2/ALGORITHM_EVALUATION.md) | Mejoras aceptadas y rechazadas, con su medida |
+| [LIBRARY_IMPORT.md](docs/phase2/LIBRARY_IMPORT.md) | Importar y exportar la lista |
+| [UI_REFINEMENT.md](docs/phase2/UI_REFINEMENT.md) y [FIRST_USE_GUIDE.md](docs/phase2/FIRST_USE_GUIDE.md) | Interfaz y guía para probarla con personas |
+| [PHASE_2_VALIDATION.md](docs/phase2/PHASE_2_VALIDATION.md) y [PHASE_2_PLAN.md](docs/phase2/PHASE_2_PLAN.md) | Comprobaciones y seguimiento |
 
 ## Investigaciones de partida
 
