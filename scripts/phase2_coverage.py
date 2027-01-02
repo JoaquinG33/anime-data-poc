@@ -13,6 +13,7 @@ from collections import Counter, defaultdict
 from contextlib import closing
 from pathlib import Path
 
+from anime_poc.normalize import has_japanese
 from anime_project import audit, release
 
 OUT = Path("results/phase2/coverage.json")
@@ -42,7 +43,8 @@ def inside(path: Path) -> dict:
                 c["episodes"] += bool(e["episodes"])
                 c["studio"] += bool(e["studio"])
                 c["sequel or prequel"] += e["id"] in linked
-                c["title ja"] += bool(e["japanese"])  # in Japanese writing, not only marked as Japanese
+                # In Japanese writing, not only marked as Japanese. The main title may be the Japanese one.
+                c["title ja"] += bool(e["japanese"]) or has_japanese(e["title"])
                 for language in ("en", "es"):
                     c["title " + language] += language in names[e["id"]]
         later = db.execute("SELECT count(*) FROM entry WHERE ordinal>1").fetchone()[0]

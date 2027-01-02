@@ -6,7 +6,8 @@ Investigación para decidir si es viable un catálogo comercial de anime. La PoC
 base. La PoC 2 está en `docs/poc2/` y `src/anime_poc/poc2/`. Lee primero `docs/poc2/DECISION.md` y `docs/ARCHITECTURE.md`.
 
 `src/anime_project/` es una alfa local y privada con interfaz, autorizada por el propietario el 01-01-2027. Solo usa Wikidata. Lee `PRODUCT.md` y
-`docs/mvp/STATUS.md` antes de tocarla.
+`docs/mvp/STATUS.md` antes de tocarla. La fase 2 (auditoría, colocación de temporadas, interfaz e importación) está en `docs/phase2/`; su dictamen es
+`PHASE_2_DECISION.md`.
 
 **Fuera del alcance:** producto comercial, autenticación, funciones sociales y despliegues.
 
@@ -37,6 +38,7 @@ base. La PoC 2 está en `docs/poc2/` y `src/anime_poc/poc2/`. Lee primero `docs/
 ```powershell
 python -m pytest                       # sin red, menos de un minuto
 python -m anime_project serve --open   # alfa local en 127.0.0.1:8765
+python -m anime_project audit --details var/inventario  # cada error, aviso y candidato
 python -m anime_poc.cli build --exclude tvmaze
 python -m anime_poc.cli evaluate       # regenera results/
 python -m anime_poc.cli poc2 evaluate  # regenera results/poc2/
@@ -71,6 +73,10 @@ En Windows, define `PYTHONIOENCODING=utf-8` si vas a imprimir japonés.
   publicarlos estropearía otra revisión ciega. Las 228 temporadas de la clase B desde 2020 ya están vistas: no sirven para validar una regla nueva.
 - **PoC 2.1 (`docs/poc2_1/`):** la muestra ya está sorteada. No cambies ningún archivo de `results/poc2_1/frozen_sha256.txt`: la invalidaría. Si hace falta, anótalo en «Desviaciones»
   y sortea otra. No abras `data/poc2_1/audit/private/` ni hagas de auditor si has trabajado en la regla. El catálogo no usa la regla nueva hasta que se apruebe.
+- **Alfa, regla de temporadas:** `anime_project/placement.py` está congelado (huella en `results/phase2/`). Su mitad apartada ya se usó: si la cambias, hace
+  falta una muestra nueva.
+- **Lista personal:** solo `library.write` guarda un registro. Prueba siempre con `ANIME_POC_DATA_DIR` en otra carpeta, nunca con el perfil real.
+- **Importación:** dos señales y ninguna contradicción, o queda pendiente. Lo que trae el archivo de otra web nunca pasa al catálogo.
 - **Freno de carga (`guard.py`):** rechaza cargas incompletas o dañadas. Usa `--accept-changes` solo tras mirar por qué saltó.
 - El catálogo unificado (`data/poc2/extension/`) contiene datos de las fuentes: nunca al repositorio.
 - **Annict solo da el trimestre** en casi todo el cine, OVA y ONA. No inventes el día.

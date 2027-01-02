@@ -51,13 +51,13 @@ Porcentaje de fichas que tienen cada dato.
 
 | Formato | Fichas | Día de estreno | Episodios | Título japonés | Inglés | **Español** |
 |---|---:|---:|---:|---:|---:|---:|
-| Serie de TV | 4.743 | 91 | 77 | 88 | 95 | **26** |
+| Serie de TV | 4.743 | 91 | 77 | 92 | 95 | **26** |
 | Temporada | 1.376 | 61 | 69 | 72 | 99 | **33** |
-| Película | 1.362 | 71 | – | 91 | 98 | **50** |
-| OVA | 984 | 66 | 45 | 85 | 98 | **16** |
-| ONA | 261 | 67 | 47 | 79 | 93 | **20** |
-| Cortometraje | 141 | 41 | – | 73 | 94 | **27** |
-| Especial | 84 | 82 | 23 | 89 | 96 | **15** |
+| Película | 1.362 | 71 | – | 93 | 98 | **50** |
+| OVA | 984 | 66 | 45 | 87 | 98 | **16** |
+| ONA | 261 | 67 | 47 | 85 | 93 | **20** |
+| Cortometraje | 141 | 41 | – | 76 | 94 | **27** |
+| Especial | 84 | 82 | 23 | 93 | 96 | **15** |
 
 | Por época, series de TV | Fichas | Día | Episodios | Español |
 |---|---:|---:|---:|---:|
