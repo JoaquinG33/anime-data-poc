@@ -75,6 +75,8 @@ En Windows, define `PYTHONIOENCODING=utf-8` si vas a imprimir japonés.
   y sortea otra. No abras `data/poc2_1/audit/private/` ni hagas de auditor si has trabajado en la regla. El catálogo no usa la regla nueva hasta que se apruebe.
 - **Alfa, regla de temporadas:** `anime_project/placement.py` está congelado (huella en `results/phase2/`). Su mitad apartada ya se usó: si la cambias, hace
   falta una muestra nueva.
+- **Diseño:** lee `DESIGN.md` antes de tocar la interfaz. Los dibujos salen de `art.py` y dependen del identificador: un cambio ahí cambia todas las
+  obras. Sin estilos en línea, sin imágenes de terceros y sin nada de fuera.
 - **Lista personal:** solo `library.write` guarda un registro. Prueba siempre con `ANIME_POC_DATA_DIR` en otra carpeta, nunca con el perfil real.
 - **Importación:** dos señales y ninguna contradicción, o queda pendiente. Lo que trae el archivo de otra web nunca pasa al catálogo.
 - **Freno de carga (`guard.py`):** rechaza cargas incompletas o dañadas. Usa `--accept-changes` solo tras mirar por qué saltó.

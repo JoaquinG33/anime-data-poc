@@ -1,5 +1,7 @@
 # Refinamiento de la interfaz
 
+> **Sustituido** por el [rediseño integral](../redesign/REDESIGN.md). Se conserva como registro de la fase 2.
+
 Estado al 02-01-2027. Es una interfaz presentable a terceros, **no la identidad definitiva**: no hay logotipo ni marca. Nadie ajeno al proyecto la ha
 probado todavía; la [guía de evaluación](FIRST_USE_GUIDE.md) sirve para hacerlo.
 

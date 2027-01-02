@@ -31,6 +31,7 @@ SORTS = {
     "oldest": "Más antiguos",
     "title": "Título A–Z",
 }
+LIST_SORTS = {"activity": "Actividad reciente"}
 PAGE_SIZE = 20
 MAX_QUERY = 300
 SIMILAR = 78  # RapidFuzz ratio. Measured with seeded typing errors: docs/phase2/ALGORITHM_EVALUATION.md
@@ -63,7 +64,7 @@ class Filters:
         for name, allowed in (
             ("kind", KINDS),
             ("quarter", QUARTERS),
-            ("sort", SORTS),
+            ("sort", SORTS | (LIST_SORTS if library else {})),
             ("state", STATES if library else {}),
         ):
             value = args.get(name, "")
@@ -92,7 +93,7 @@ class Results:
 COLUMNS = """
     e.id, e.source_id, e.title, e.title_lang, e.japanese, e.kind, e.parent, e.ordinal,
     e.premiere, e.ending, e.episodes, e.declared_seasons, e.studio, e.genre,
-    p.title AS series, p.title_lang AS series_lang,
+    p.title AS series, p.title_lang AS series_lang, p.japanese AS series_japanese, p.genre AS series_genre,
     t.state, t.seen, t.revision, t.updated_at, t.score, t.started, t.finished, t.rewatches,
     (SELECT count(*) FROM entry child WHERE child.parent=e.id) AS children,
     EXISTS(SELECT 1 FROM caution WHERE id=e.id AND level='warning') AS caution,
@@ -240,11 +241,16 @@ def browse(db: sqlite3.Connection, filters: Filters, *, library: bool = False) -
         "oldest": "e.premiere IS NULL,e.premiere",
         "recent": "e.premiere DESC",
         "seasons": "children DESC,e.premiere DESC",
+        "activity": "t.updated_at DESC",
     }
     if filters.sort:
         ordering = order[filters.sort]
+    elif library and not filters.q:
+        # What is being watched goes first. Inside each state, the last change.
+        ranks = " ".join(f"WHEN '{state}' THEN {n}" for n, state in enumerate(STATES))
+        ordering = f"CASE t.state {ranks} END,t.updated_at DESC"
     elif library:
-        ordering = "t.updated_at DESC"
+        ordering = order["activity"]
     elif not filters.q and filters.kind in {"", "tv"}:
         ordering = order["seasons"]
     else:
@@ -309,8 +315,9 @@ def _related(db: sqlite3.Connection, item: sqlite3.Row) -> list[sqlite3.Row]:
         SELECT entity_id, CASE qualifier WHEN 'follows' THEN 'followed_by' ELSE 'follows' END FROM fact
         WHERE name='relation' AND value=:source AND qualifier IN ('follows','followed_by')
       )
-      SELECT e.id,e.title,e.title_lang,e.premiere,e.kind,e.ordinal,linked.relation
-      FROM linked JOIN entry e ON e.id=linked.other WHERE e.id<>:eid
+      SELECT e.id,e.title,e.title_lang,e.premiere,e.kind,e.ordinal,linked.relation,
+             e.japanese,e.genre,e.parent,p.title AS series,p.japanese AS series_japanese,p.genre AS series_genre
+      FROM linked JOIN entry e ON e.id=linked.other LEFT JOIN entry p ON p.id=e.parent WHERE e.id<>:eid
       ORDER BY e.premiere IS NULL,e.premiere,e.title,e.id""",
         {"eid": item["id"], "source": item["source_id"]},
     ).fetchall()
@@ -331,7 +338,7 @@ def _franchises(db: sqlite3.Connection, eid: str, parent: str | None) -> list[di
         if qid in found:
             continue
         members = db.execute(
-            """SELECT DISTINCT e.id,e.title,e.title_lang,e.kind,e.ordinal,e.premiere
+            """SELECT DISTINCT e.id,e.title,e.title_lang,e.kind,e.ordinal,e.premiere,e.japanese,e.genre,e.parent
               FROM fact f JOIN entry e ON e.id=f.entity_id WHERE f.name='relation'
               AND f.qualifier='franchise' AND f.value=? AND e.id<>?
               AND e.id<>coalesce(?, '') AND e.parent IS NULL

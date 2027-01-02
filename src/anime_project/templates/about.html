@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Sobre el catálogo{% endblock %}
+{% from "components.html" import banner with context %}
+{% block stage %}
+  {% call banner('cumulus', 14, 'Sobre el catálogo') %}<a class="back" href="{{ url_for('catalog') }}">{{ icon("left", 18) }} Volver al catálogo</a>{% endcall %}
+{% endblock %}
 {% block content %}
-  <a class="back" href="{{ url_for('catalog') }}">{{ icon("left", 17) }} Volver al catálogo</a>
-  <div class="page-title"><h1>Sobre el catálogo</h1></div>
   <div class="about-layout">
     <div class="primary-content">
       <section class="section">
@@ -20,6 +22,16 @@
           indica que falta información. Si el número se leyó del título, la ficha lo dice. El número de episodios de una serie puede incluir varias temporadas.</p>
         <p>«Datos por revisar» señala una contradicción en la fuente que no podemos resolver. Las relaciones entre obras siguen lo que declara
           la fuente, y su orden de estreno puede ser distinto del orden de la historia.</p>
+      </section>
+      <section class="section">
+        <h2>Los dibujos</h2>
+        <p>Las imágenes oficiales necesitan una licencia que esta copia no tiene. Por eso cada obra lleva un rótulo propio, dibujado por el programa a partir de sus datos:
+          el título sale en japonés si la fuente lo da, el motivo depende del género y las temporadas de una serie comparten dibujo con otros colores. Sin género conocido, el motivo es abstracto.
+          No son carátulas ni material oficial.</p>
+        <p>En tu lista, cada obra empieza como un dibujo a línea y se pinta con los episodios vistos. Si no se sabe cuántos tiene, se queda en línea.</p>
+        <p>Las montañas de Explorar también son datos: cada cima es un año, y su altura, los estrenos de esa estación.</p>
+        <ul class="signs" role="list">{% for key, name in states.items() %}<li><span class="stamp {{ key }}" lang="ja" aria-hidden="true">{{ stamps[key] }}</span> {{ name }}</li>{% endfor %}</ul>
+        <p>Las colecciones de la portada no muestran por su cuenta obras marcadas como contenido para adultos. La búsqueda y los filtros sí las encuentran.</p>
       </section>
       <section class="section">
         <h2>Tu lista es local</h2>

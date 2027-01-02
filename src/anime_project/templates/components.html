@@ -1,8 +1,8 @@
 {% macro icon(name, size=20) -%}
 <svg class="icon" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" aria-hidden="true" fill="none"
-     stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-  {% if name == "search" %}<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5.5 5.5"/>
-  {% elif name == "info" %}<circle cx="12" cy="12" r="9.3"/><path d="M12 16v-5h-1m1-3.5v.1"/>
+     stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  {% if name == "search" %}<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5.5 5.5"/>
+  {% elif name == "info" %}<circle cx="12" cy="12" r="9"/><path d="M12 16v-5h-1m1-3.5v.1"/>
   {% elif name == "right" %}<path d="m9 5 7 7-7 7"/>
   {% elif name == "left" %}<path d="m15 5-7 7 7 7"/>
   {% elif name == "down" %}<path d="m5 9 7 7 7-7"/>
@@ -12,16 +12,38 @@
   {% elif name == "external" %}<path d="M14 4h6v6m0-6-9 9m-1-8H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/>
   {% elif name == "close" %}<path d="m6 6 12 12M6 18 18 6"/>
   {% elif name == "warning" %}<path d="M10.5 4a1.7 1.7 0 0 1 3 0l8.1 14a1.7 1.7 0 0 1-1.5 2.5H3.9A1.7 1.7 0 0 1 2.4 18Z"/><path d="M12 9v5m0 3v.1"/>
+  {% elif name == "sky" %}<path d="M2.5 19.5 9 9l4 6 3-4 5.5 8.5Z"/><circle cx="17" cy="6" r="2.2"/>
+  {% elif name == "shelf" %}<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M14 5 10 19"/>
+  {% elif name == "book" %}<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3Zm0 13a3 3 0 0 1 3-3h11"/>
+  {% elif name == "sun" %}<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2m0 15v2M2.5 12h2m15 0h2M5.3 5.3l1.4 1.4m10.6 10.6 1.4 1.4m0-13.4-1.4 1.4M6.7 17.3l-1.4 1.4"/>
+  {% elif name == "moon" %}<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/>
+  {% elif name == "file" %}<path d="M6 3h8l4 4v14H6Zm8 0v4h4"/>
   {% endif %}
 </svg>
 {%- endmacro %}
 
-{# The back of the work on a shelf: its name, filled up to where the viewer is. The same facts are always in text beside it. #}
-{% macro spine_of(item, size='') %}
-  {% set s = item|spine %}
-  <span class="spine {{ size }} {{ s.state }}{% if not s.japanese %} initial{% endif %}" aria-hidden="true">
-    {%- if s.part %}<svg viewBox="0 0 1 100" preserveAspectRatio="none"><rect width="1" y="{{ 100 - s.part }}" height="{{ s.part }}"/></svg>{% endif -%}
-    <span lang="{{ 'ja' if s.japanese else 'und' }}">{{ s.text }}</span></span>
+{# A work as a painted cel. With ``progress`` it is a line drawing that gets its colour from left to right, as far as
+   the viewer has got. The same facts are always in text beside it, so it is hidden from screen readers. #}
+{% macro cel(item, progress=False, w=320, h=180, title=True, kind='') %}
+  {% set look = art.look(item) %}
+  {% set part = item|paint if progress else 100 %}
+  {% set cover = cover_of(item) %}
+  {% set moved = get_flashed_messages()|selectattr("entry", "equalto", item.id)|first if progress else None %}
+  {% set moving = moved and (item.episodes or item.state == 'completed') %}
+  {% set drawing = art.card(item, w, h, title=title) %}
+  <span class="cel pal-{{ look.palette }} turn-{{ look.turn }} {{ kind }}{% if progress %} {{ item.state or '' }} p{{ part or 0 }}{% if moving %} moved f{{ item|paint_before(moved.before) }}{% endif %}{% endif %}" aria-hidden="true">
+    {% if progress and (part != 100 or moving) %}<svg class="lines" viewBox="0 0 {{ w }} {{ h }}" preserveAspectRatio="xMidYMid slice">{{ drawing }}</svg>{% endif %}
+    {% if part != 0 %}<svg class="paint" viewBox="0 0 {{ w }} {{ h }}" preserveAspectRatio="xMidYMid slice">{{ drawing }}</svg>{% endif %}
+    {% if cover %}<img class="cover" src="{{ cover.url }}" alt="" loading="lazy" decoding="async">{% endif %}
+    {% if item.state %}{{ stamp(item.state) }}{% endif %}
+  </span>
+{% endmacro %}
+
+{% macro stamp(state) %}<span class="stamp {{ state }}" lang="ja" aria-hidden="true">{{ stamps[state] }}</span>{% endmacro %}
+
+{# The seasons of a series behind its card: one sheet each, with its own colour. #}
+{% macro sheets(seasons) %}
+  <span class="sheets" aria-hidden="true">{% for s in seasons[1:4] %}<i class="pal-{{ art.look(s).palette }} turn-{{ art.look(s).turn }}"></i>{% endfor %}</span>
 {% endmacro %}
 
 {% macro fields_for(item, page='results') %}
@@ -30,6 +52,16 @@
   <input type="hidden" name="edition" value="{{ g.edition.fingerprint }}">
   <input type="hidden" name="return_page" value="{{ page }}">
 {% endmacro %}
+
+{# What the last action did, beside the work it changed. The way to undo it is part of it. #}
+{% macro notice(message) %}
+  <div class="notice" role="status">{{ icon("check", 20) }} <span>{{ message.text }}</span>
+    {% if message.undo %}{{ notice_undo(message) }}{% endif %}
+    <button type="button" data-dismiss hidden aria-label="Cerrar aviso">{{ icon("close", 18) }}</button>
+  </div>
+{% endmacro %}
+
+{% macro notices_of(eid) %}{% for message in get_flashed_messages() if message.entry == eid %}{{ notice(message) }}{% endfor %}{% endmacro %}
 
 {% macro notice_undo(message) %}
   <form method="post" action="{{ message.url }}" aria-label="Deshacer el último cambio">
@@ -57,26 +89,32 @@
 {% macro progress(item, bar=false) %}
   <div class="progress">
     <span class="status {{ item.state }}">{{ states[item.state] }}</span>
-    {% if item.state != "planned" and (item.episodes or item.seen) %}
+    {% if item.state != "planned" and (item.episodes or item.seen) and not item|single %}
       <span class="episode-count">{{ item.seen|number }}{% if item.episodes %} / {{ item.episodes|number }}{% endif %} ep.</span>
     {% endif %}
-    {% if item.score %}<span class="episode-count">Nota {{ item.score|score }}</span>{% endif %}
+    {% if item.score %}<span class="score">Nota {{ item.score|score }}</span>{% endif %}
     {% if bar and item.episodes and item.state != "planned" %}
       <progress value="{{ item.seen }}" max="{{ item.episodes }}" aria-label="Episodios vistos de {{ display_title(item) }}"></progress>
     {% endif %}
   </div>
 {% endmacro %}
 
+{# What has not been released yet has nothing to mark. If the source is wrong, the full form is still there. #}
 {% macro can_advance(item) -%}
-  {{ 'yes' if item.state and item.state != 'completed' and not (item.episodes and item.seen >= item.episodes) }}
+  {{ 'yes' if item.state and item.state != 'completed' and not (item.episodes and item.seen >= item.episodes) and not (item.state == 'planned' and item.premiere|future) }}
 {%- endmacro %}
 
-{% macro advance(item, page='results', style='secondary') %}
+{# A film is not counted in episodes: it was seen or it was not. #}
+{% macro seen_whole() %}<input type="hidden" name="action" value="save"><input type="hidden" name="state" value="completed"><input type="hidden" name="seen" value="whole">{% endmacro %}
+
+{% macro advance(item, page='results', style='primary') %}
   {% if can_advance(item) %}
     <form method="post" action="{{ post_url(item.id) }}" aria-label="Avanzar en {{ display_title(item) }}">
       {{ fields_for(item, page) }}
-      <button type="submit" name="action" value="advance" class="button {{ style }} increment" data-busy="Guardando…"
-              aria-label="Marcar ep. {{ (item.seen + 1)|number }} como visto: {{ display_title(item) }}">{{ icon("check", 17) }} Marcar ep. {{ (item.seen + 1)|number }}{% if page == 'entry' %} como visto{% endif %}</button>
+      {% if item|single %}{{ seen_whole() }}<button type="submit" class="button {{ style }} increment" data-busy="Guardando…"
+              aria-label="Marcar como vista: {{ display_title(item) }}">{{ icon("check", 18) }} Marcar como vista</button>
+      {% else %}<button type="submit" name="action" value="advance" class="button {{ style }} increment" data-busy="Guardando…"
+              aria-label="Marcar ep. {{ (item.seen + 1)|number }} como visto: {{ display_title(item) }}">{{ icon("check", 18) }} Marcar ep. {{ (item.seen + 1)|number }}{% if page == 'entry' %} como visto{% endif %}</button>{% endif %}
     </form>
   {% endif %}
 {% endmacro %}
@@ -107,20 +145,32 @@
 {% macro related(row, prefix='') %}
   <li>
     <a class="linked-work" href="{{ entry_url(row.id) }}">
-      <span>
+      {{ cel(row) }}
+      <span class="linked-text">
         {% if prefix %}<span class="relation">{{ prefix }}</span>{% endif %}
         <strong lang="{{ row.title_lang or 'und' }}">{{ row.title }}</strong>
+        <span class="muted">{{ kinds[row.kind] }}{% if row.premiere %}, {{ row.premiere[:4] }}{% endif %}</span>
       </span>
-      <span class="muted">{{ kinds[row.kind] }}{% if row.premiere %}, {{ row.premiere[:4] }}{% endif %}</span>
     </a>
   </li>
 {% endmacro %}
 
-{% macro select(name, label, options, chosen, default=None, required=False) %}
+{# A small card that only leads to its entry. #}
+{% macro tile(item, note='', href=None) %}
+  <li class="tile">
+    <a href="{{ href or entry_url(item.id) }}">
+      {{ cel(item) }}
+      {% if note %}<span class="tile-note">{{ note }}</span>{% endif %}
+      <strong lang="{{ item.title_lang or 'und' }}">{{ display_title(item) }}</strong>
+    </a>
+  </li>
+{% endmacro %}
+
+{% macro select(name, label, options, chosen, default=None, required=False, form=None, quiet=False) %}
   <div class="field">
-    <label for="{{ name }}">{{ label }}</label>
+    <label for="{{ name }}"{% if quiet %} class="sr-only"{% endif %}>{{ label }}</label>
     <div class="select-wrap">
-      <select id="{{ name }}" name="{{ name }}"{% if required %} required{% endif %}>
+      <select id="{{ name }}" name="{{ name }}"{% if required %} required{% endif %}{% if form %} form="{{ form }}"{% endif %}>
         {% if default is not none %}<option value="">{{ default }}</option>{% endif %}
         {% for key, text in options %}<option value="{{ key }}"{% if key == chosen %} selected{% endif %}>{{ text }}</option>{% endfor %}
       </select>
@@ -129,12 +179,46 @@
   </div>
 {% endmacro %}
 
+{% macro search_field(value='', label='Título en español, inglés o japonés') %}
+  <div class="term">
+    <label for="q">{{ label }}</label>
+    <div class="term-line">
+      {{ icon("search", 24) }}
+      <input type="search" id="q" name="q" maxlength="{{ max_query }}" value="{{ value }}"
+             spellcheck="false" autocorrect="off" autocapitalize="none" autocomplete="off" enterkeyhint="search">
+      <button class="button primary" type="submit">Buscar</button>
+    </div>
+  </div>
+{% endmacro %}
+
+{# The background of everything that is about time. Each summit is a year of the catalogue. #}
+{% macro landscape(quarter, skyline, chosen=None, full=False, sign=None) %}
+  <div class="landscape" aria-hidden="true">
+    <svg class="clouds" viewBox="0 0 1440 620" preserveAspectRatio="xMidYMid slice">{{ art.sky(quarter) }}</svg>
+    <svg class="orb" viewBox="0 0 200 200"><circle cx="100" cy="100" r="100"/><text x="100" y="103" lang="ja">{{ sign or season_signs[quarter|string] }}</text></svg>
+    <svg class="relief" viewBox="0 0 {{ skyline.years|length }} 100" preserveAspectRatio="none">{{ art.relief(skyline.counts, skyline.years, quarter) }}</svg>
+    {% if full %}
+      <svg class="flakes" viewBox="0 0 1440 620" preserveAspectRatio="xMidYMid slice">{% for f in art.flakes(quarter) %}<g class="w{{ f.wait }}"><path d="{{ f.d }}" transform="translate({{ f.x }} {{ f.y }}) rotate({{ f.turn }}) scale({{ f.size }})"/></g>{% endfor %}</svg>
+      <div class="years">{% for y in skyline.years %}<a tabindex="-1" href="{{ url_for('catalog', year=y) }}"><span>{{ y }}<small>{{ skyline.totals.get(y, 0)|number }} {{ 'estreno' if skyline.totals.get(y, 0) == 1 else 'estrenos' }}</small></span></a>{% endfor %}</div>
+    {% elif chosen %}<div class="years">{% for y in skyline.years %}<i{% if y == chosen %} class="here"{% endif %}></i>{% endfor %}</div>
+    {% endif %}
+  </div>
+{% endmacro %}
+
+{# The heading of the pages that are not about one work: a scene of their own, in the same hand. #}
+{% macro banner(motif, palette, heading, lang=None, drawn=False) %}
+  <div class="banner cel pal-{{ palette }} turn-0{% if drawn %} drawn{% endif %}">
+    <svg class="{{ 'lines' if drawn else 'paint' }}" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">{{ art.scene(motif, heading[:40]) }}</svg>
+    <div class="wrap banner-in">{{ caller() if caller else '' }}<h1 class="logotype {{ heading|size_of }}"{% if lang %} lang="{{ lang }}"{% endif %}>{{ heading }}</h1></div>
+  </div>
+{% endmacro %}
+
 {% macro pager(page, pages, link, label) %}
   {% if pages > 1 %}
     <nav class="pages" aria-label="{{ label }}">
-      {% if page > 1 %}<a rel="prev" href="{{ link(page - 1) }}">{{ icon("left", 16) }} Anterior</a>{% endif %}
+      {% if page > 1 %}<a rel="prev" href="{{ link(page - 1) }}">{{ icon("left", 18) }} Anterior</a>{% endif %}
       <span>Página {{ page }} de {{ pages }}</span>
-      {% if page < pages %}<a rel="next" href="{{ link(page + 1) }}">Siguiente {{ icon("right", 16) }}</a>{% endif %}
+      {% if page < pages %}<a rel="next" href="{{ link(page + 1) }}">Siguiente {{ icon("right", 18) }}</a>{% endif %}
     </nav>
   {% endif %}
 {% endmacro %}

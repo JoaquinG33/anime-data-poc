@@ -47,7 +47,8 @@ Abre [Anime Project en este equipo](http://127.0.0.1:8765/) y deja la consola ab
 | [CATALOG_AUDIT.md](docs/phase2/CATALOG_AUDIT.md) y [CATALOG_COVERAGE.md](docs/phase2/CATALOG_COVERAGE.md) | Errores, dudas y cobertura |
 | [ALGORITHM_EVALUATION.md](docs/phase2/ALGORITHM_EVALUATION.md) | Mejoras aceptadas y rechazadas, con su medida |
 | [LIBRARY_IMPORT.md](docs/phase2/LIBRARY_IMPORT.md) | Importar y exportar la lista |
-| [UI_REFINEMENT.md](docs/phase2/UI_REFINEMENT.md) y [FIRST_USE_GUIDE.md](docs/phase2/FIRST_USE_GUIDE.md) | Interfaz y guía para probarla con personas |
+| [REDESIGN.md](docs/redesign/REDESIGN.md) y [DESIGN.md](DESIGN.md) | Rediseño integral de la interfaz y su sistema visual |
+| [UI_REFINEMENT.md](docs/phase2/UI_REFINEMENT.md) y [FIRST_USE_GUIDE.md](docs/phase2/FIRST_USE_GUIDE.md) | Interfaz anterior y guía para probarla con personas |
 | [PHASE_2_VALIDATION.md](docs/phase2/PHASE_2_VALIDATION.md) y [PHASE_2_PLAN.md](docs/phase2/PHASE_2_PLAN.md) | Comprobaciones y seguimiento |
 
 ## Investigaciones de partida

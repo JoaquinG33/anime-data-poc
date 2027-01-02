@@ -1,41 +1,56 @@
-{% from "components.html" import icon, notice_undo with context %}
+{% from "components.html" import icon, notice with context %}
 {% set here = request.endpoint or '' %}
-{% set in_list = here == 'watchlist' or here.startswith('import') or (here == 'entry' and is_list) %}
+{% set in_list = here == 'watchlist' or here.startswith('import') or (here in ('entry', 'update') and is_list) %}
+{% set in_catalog = here in ('catalog', 'collection') or (here in ('entry', 'update') and not is_list) %}
 <!doctype html>
-<html lang="es">
+<html lang="es"{% if g.theme %} data-theme="{{ g.theme }}"{% endif %}>
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="{{ g.theme or 'light dark' }}">
   <title>{% block title %}Explorar{% endblock %} · Anime Project</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
-  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+  <link rel="icon" href="{{ asset('mark.svg') }}" type="image/svg+xml">
+  {% for font in ('murecho-latin', 'dela-latin') %}<link rel="preload" as="font" type="font/woff2" href="{{ url_for('static', filename='fonts/' ~ font ~ '.woff2') }}" crossorigin>
+  {% endfor %}
+  <link rel="stylesheet" href="{{ asset('paint.css') }}">
+  <link rel="stylesheet" href="{{ asset('app.css') }}">
+  {# It names the card that turns into the entry, so it has to run before the page is shown. #}
+  <script defer blocking="render" src="{{ asset('app.js') }}"></script>
 </head>
-<body>
+<body class="on-{{ here or 'error' }}{% if get_flashed_messages() %} changed{% endif %}">
   {# Safari leaves links out of the Tab order unless they say that they belong to it. #}
   <a class="skip-link" href="#content" tabindex="0">Saltar al contenido</a>
-  <header class="site-head">
-    <div class="wrap head-inner">
-      <a class="brand" href="{{ url_for('catalog') }}">Anime Project</a>
-      <nav class="main-nav" aria-label="Principal">
-        <a href="{{ url_for('catalog') }}"{% if here == 'catalog' or (here == 'entry' and not is_list) %} aria-current="page"{% endif %}>Explorar</a>
-        <a href="{{ url_for('watchlist') }}"{% if in_list %} aria-current="page"{% endif %}>Mi lista{% if g.totals and g.totals.all %} <span class="count">{{ g.totals.all|number }}</span>{% endif %}</a>
-      </nav>
-      <a class="about-link" href="{{ url_for('about') }}"{% if here == 'about' %} aria-current="page"{% endif %}>Sobre el catálogo</a>
-    </div>
+  <header class="rail">
+    <a class="brand" href="{{ url_for('catalog') }}" aria-label="Anime Project, inicio">
+      <svg class="mark" viewBox="0 0 48 36" aria-hidden="true"><use href="{{ asset('mark.svg') }}#m"/></svg>
+      <span>Anime <br>Project</span>
+    </a>
+    <nav class="main-nav" aria-label="Principal">
+      <a href="{{ url_for('catalog') }}"{% if in_catalog %} aria-current="page"{% endif %}>{{ icon("sky", 24) }}<span>Explorar</span></a>
+      <a href="{{ url_for('watchlist') }}"{% if in_list %} aria-current="page"{% endif %}>{{ icon("shelf", 24) }}<span>Mi lista</span>{% if g.totals and g.totals.watching %}<span class="count"><span class="sr-only">, viendo </span>{{ g.totals.watching|number }}</span>{% endif %}</a>
+      <a href="{{ url_for('about') }}"{% if here == 'about' %} aria-current="page"{% endif %}>{{ icon("book", 24) }}<span>Catálogo</span></a>
+    </nav>
+    {% if session.csrf %}
+    <form class="theme" method="post" action="{{ url_for('theme') }}" aria-label="Aspecto">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <input type="hidden" name="next" value="{{ request.full_path if request.method == 'GET' else '/' }}">
+      <button class="to-dark" name="theme" value="dark">{{ icon("moon", 22) }}<span>Noche</span></button>
+      <button class="to-light" name="theme" value="light">{{ icon("sun", 22) }}<span>Día</span></button>
+    </form>
+    {% endif %}
   </header>
-  <main class="wrap" id="content" tabindex="-1">
-    {% for message in get_flashed_messages() %}
-      <div class="notice" role="status">{{ icon("check", 18) }} <span>{{ message.text }}</span>
-        {% if message.undo %}{{ notice_undo(message) }}{% endif %}
-        <button type="button" data-dismiss hidden aria-label="Cerrar aviso">{{ icon("close", 16) }}</button>
-      </div>
-    {% endfor %}
-    {% block content %}{% endblock %}
+  <main id="content" tabindex="-1">
+    {% block stage %}{% endblock %}
+    <div class="wrap page">
+      {% for message in get_flashed_messages() if not message.entry or message.entry not in (placed or []) %}{{ notice(message) }}{% endfor %}
+      {% block content %}{% endblock %}
+    </div>
   </main>
-  <footer class="wrap foot">
-    <span>Datos de Wikidata, CC0 1.0{% if g.edition %}. Copia del {{ g.edition.built_at[:10]|date_es }}{% endif %}</span>
-    <a href="{{ url_for('about') }}">Sobre el catálogo</a>
+  <footer class="foot">
+    <div class="wrap">
+      <span>Datos de Wikidata, CC0 1.0{% if g.edition %}. Copia del {{ g.edition.built_at[:10]|date_es }}{% endif %}. Rótulos y dibujos propios: no son material oficial.</span>
+      <a href="{{ url_for('about') }}">Sobre el catálogo</a>
+    </div>
   </footer>
 </body>
 </html>

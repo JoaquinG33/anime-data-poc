@@ -1,0 +1,76 @@
+{# What the home page tells today. Every block comes from dates, genres, studios and totals of the source. #}
+{% from "components.html" import cel, tile with context %}
+{% if upcoming %}
+  <section class="front-block premieres" aria-labelledby="premieres-title">
+    <div class="head"><h2 id="premieres-title">Próximos estrenos</h2>
+      <a href="{{ url_for('catalog', **season.params) }}">Toda la temporada de {{ quarters[season.quarter|string]|lower }}</a></div>
+    <ol role="list">
+      {% for item in upcoming %}
+        {% set day = item.premiere|day_label %}
+        <li class="premiere">
+          <a href="{{ entry_url(item.id) }}">
+            {{ cel(item) }}
+            <time datetime="{{ item.premiere }}"><b>{{ day.day }}</b> <span>{{ day.week }}<br>{{ day.month }}</span></time>
+            <strong lang="{{ item.title_lang or 'und' }}">{{ display_title(item) }}</strong>
+          </a>
+        </li>
+      {% endfor %}
+    </ol>
+  </section>
+{% endif %}
+{% if anniversaries %}
+  <section class="front-block anniversaries" aria-labelledby="today-title">
+    <div class="head"><h2 id="today-title">Un día como hoy</h2>
+      <a href="{{ url_for('collection', via='today') }}">Todos los de esta fecha</a></div>
+    <ol role="list">
+      {% for item in anniversaries %}
+        <li>
+          <a href="{{ url_for('entry', eid=item.id, via='today') }}">
+            <b>{{ item.premiere[:4] }}</b>
+            {{ cel(item) }}
+            <span>{{ item.premiere|years_ago }}</span>
+            <strong lang="{{ item.title_lang or 'und' }}">{{ display_title(item) }}</strong>
+          </a>
+        </li>
+      {% endfor %}
+    </ol>
+  </section>
+{% endif %}
+{% if genres %}
+  <section class="front-block moods" aria-labelledby="moods-title">
+    <div class="head"><h2 id="moods-title">Por género</h2></div>
+    <ul role="list">
+      {% for s in genres %}
+        <li><a class="cel pal-{{ (3, 7, 9, 2, 1, 8, 6, 13)[loop.index0] }} turn-0" href="{{ url_for('collection', via='genre/' ~ s.key) }}">
+          <svg class="paint" viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">{{ art.scene(s.motif, s.key, 360, 200) }}</svg>
+          <strong class="logotype">{{ s.name }}</strong> <span>{{ s.count|number }} {{ 'ficha' if s.count == 1 else 'fichas' }}</span></a></li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
+{% if lengths or studios %}
+  <div class="front-block pair-block">
+    {% if lengths %}
+      <section class="lengths" aria-labelledby="lengths-title">
+        <div class="head"><h2 id="lengths-title">Por duración</h2></div>
+        <ul role="list">
+          {% for s in lengths %}
+            {% set cells = (6, 13, 26, 104)[loop.index0] if lengths|length == 4 else 12 %}
+            <li><a href="{{ url_for('collection', via='length/' ~ s.key) }}">
+              <strong>{{ s.name }}</strong> <span>{{ s.text }}</span>
+              <svg viewBox="0 0 208 {{ (cells / 26)|round(0, 'ceil')|int * 8 }}" aria-hidden="true">{% for n in range(cells) %}<rect x="{{ n % 26 * 8 }}" y="{{ n // 26 * 8 }}" width="7" height="7" rx="1.2"/>{% endfor %}</svg></a></li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+    {% if studios %}
+      <section class="studios" aria-labelledby="studios-title">
+        <div class="head"><h2 id="studios-title">Por estudio</h2></div>
+        <ul role="list">
+          {% for s in studios %}<li><a class="{{ 'big' if s.count >= 150 else 'mid' if s.count >= 80 else '' }}" href="{{ url_for('collection', via='studio/' ~ s.qid) }}">{{ s.name }} <small>{{ s.count|number }}</small></a></li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+  </div>
+{% endif %}

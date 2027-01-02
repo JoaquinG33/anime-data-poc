@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "components.html" import banner, tile, pager with context %}
+{% block title %}{{ shelf.title }}{% endblock %}
+{% block stage %}
+  {% call banner(shelf.motif, {'peaks': 3, 'orbit': 7, 'dots': 9, 'rush': 2, 'cockpit': 1, 'petals': 8, 'wires': 6, 'moon': 13, 'blocks': 5, 'cuts': 4, 'cumulus': 14}.get(shelf.motif, 1), shelf.title, lang='und') %}<a class="back" href="{{ url_for('catalog') }}">{{ icon("left", 18) }} Volver a explorar</a>{% endcall %}
+{% endblock %}
+{% block content %}
+  <p class="lead">{{ shelf.total|number }} {{ 'ficha' if shelf.total == 1 else 'fichas' }}. {{ shelf.text }}</p>
+  {% if shelf.rows %}
+    <ul class="tiles" role="list">
+      {% for item in shelf.rows %}{{ tile(item, item.premiere|years_ago if via == 'today' else item.premiere[:4] if item.premiere else 'Sin fecha') }}{% endfor %}
+    </ul>
+    {% macro page_link(n) %}{{ url_for('collection', via=via, page=n if n > 1 else None) }}{% endmacro %}
+    {{ pager(shelf.page, shelf.pages, page_link, "Páginas de la colección") }}
+  {% else %}
+    <div class="empty"><h2>Hoy no hay ninguna</h2><p>Esta copia no conoce estrenos con esta fecha.</p></div>
+  {% endif %}
+{% endblock %}

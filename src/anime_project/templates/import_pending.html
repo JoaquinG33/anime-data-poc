@@ -1,9 +1,10 @@
 {% extends "base.html" %}
-{% from "components.html" import season_title, metadata, pager with context %}
+{% from "components.html" import banner, cel, season_title, metadata, pager with context %}
 {% block title %}Obras por identificar{% endblock %}
+{% block stage %}
+  {% call banner('moon', 4, 'Obras por identificar') %}<a class="back" href="{{ url_for('watchlist') }}">{{ icon('left', 18) }} Volver a mi lista</a>{% endcall %}
+{% endblock %}
 {% block content %}
-  <a class="back" href="{{ url_for('watchlist') }}">{{ icon('left', 17) }} Volver a mi lista</a>
-  <div class="page-title"><h1>Obras por identificar</h1></div>
   <p class="lead">Vienen de tus archivos. Conservan todos sus datos y no cuentan en tu lista hasta que elijas su ficha.</p>
   {% if counts.ignored or status == 'ignored' %}
     <nav class="states" aria-label="Obras importadas">
@@ -31,7 +32,7 @@
               <input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="link">
               {% for c in possible if r.item.state and not (c.episodes and r.item.seen > c.episodes) %}
                 <button class="candidate" type="submit" name="entry" value="{{ c.id }}">
-                  <strong>{{ season_title(c) }}</strong>{{ metadata(c) }}<span class="pick">Es esta</span></button>
+                  {{ cel(c) }}<strong>{{ season_title(c) }}</strong>{{ metadata(c) }}<span class="pick">Es esta</span></button>
               {% endfor %}
               <a class="button quiet" href="{{ url_for('import_record', number=r.number) }}" aria-label="Buscar la ficha de {{ r.item.title }}">Buscar la ficha</a>
             </form>

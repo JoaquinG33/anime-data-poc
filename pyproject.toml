@@ -21,7 +21,7 @@ anime-poc = "anime_poc.cli:main"
 anime-project = "anime_project.cli:main"
 
 [tool.setuptools.package-data]
-anime_project = ["templates/*.html", "static/*.css", "static/*.js"]
+anime_project = ["templates/*.html", "static/*.css", "static/*.js", "static/*.svg", "static/fonts/*"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

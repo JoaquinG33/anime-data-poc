@@ -6,7 +6,9 @@ import re
 import secrets
 import sqlite3
 from datetime import date
+from hashlib import sha256
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from flask import (
     Flask,
@@ -23,7 +25,7 @@ from werkzeug.exceptions import HTTPException
 
 from anime_poc.poc2.sync import UnsafeUpdate
 
-from . import library, presentation, queries
+from . import art, discovery, library, presentation, queries
 from .queries import Filters
 from .transfer import exporting, formats, importing
 
@@ -49,6 +51,8 @@ MESSAGES = {
 UPLOAD = formats.MAX_FILE + 64 * 1024  # the file and the fields around it
 PAGE_STEPS = 50
 SCOPE = ("source_id", "kind", "parent", "ordinal")
+THEMES = ("light", "dark")
+YEAR_SECONDS = 31_536_000
 
 
 def _filters(is_list: bool) -> Filters:
@@ -90,17 +94,17 @@ def _undo(before: sqlite3.Row | None, after: sqlite3.Row | None) -> dict:
     }
 
 
-def _context(filters: Filters, is_list: bool) -> dict:
+def _context(filters: Filters, is_list: bool, via: str | None = None) -> dict:
+    origin = {"origin": "list" if is_list else None, "via": via}
+
     def results_url(**changes):
         return url_for("watchlist" if is_list else "catalog", **filters.params(**changes))
 
     def entry_url(eid, anchor=None):
-        return url_for(
-            "entry", eid=eid, origin="list" if is_list else None, _anchor=anchor, **filters.params()
-        )
+        return url_for("entry", eid=eid, _anchor=anchor, **origin, **filters.params())
 
     def post_url(eid):
-        return url_for("update", eid=eid, origin="list" if is_list else None, **filters.params())
+        return url_for("update", eid=eid, **origin, **filters.params())
 
     return {
         "filters": filters,
@@ -109,6 +113,12 @@ def _context(filters: Filters, is_list: bool) -> dict:
         "entry_url": entry_url,
         "post_url": post_url,
     }
+
+
+def _via() -> str | None:
+    """The collection that the viewer comes from, to take them back."""
+    value = request.args.get("via", "")
+    return value if discovery.VIA.fullmatch(value) else None
 
 
 def create_app(root: Path) -> Flask:
@@ -124,6 +134,16 @@ def create_app(root: Path) -> Flask:
         MAX_FORM_MEMORY_SIZE=16384,
         MAX_FORM_PARTS=12,
     )
+    versions = {
+        file.relative_to(app.static_folder).as_posix(): sha256(file.read_bytes()).hexdigest()[:10]
+        for file in Path(app.static_folder).rglob("*")
+        if file.is_file()
+    }
+
+    def asset(name: str) -> str:
+        """The address changes with the content: browsers keep the fonts between pages and never an old style."""
+        return url_for("static", filename=name, v=versions[name])
+
     app.jinja_env.globals.update(
         kinds=queries.KINDS,
         quarters=queries.QUARTERS,
@@ -135,15 +155,25 @@ def create_app(root: Path) -> Flask:
         sites=presentation.SITES,
         reasons=presentation.REASONS,
         adjustments=presentation.ADJUSTMENTS,
+        art=art,
+        stamps=presentation.STAMPS,
+        season_signs=presentation.SEASONS,
+        cover_of=presentation.cover,
+        asset=asset,
     )
     app.jinja_env.filters.update(
         number=presentation.number,
         date_es=presentation.readable_date,
-        glyph=presentation.glyph,
         future=presentation.future,
         fact_value=presentation.fact_value,
         score=presentation.score,
-        spine=presentation.spine,
+        day_label=presentation.day_label,
+        paint=lambda row: presentation.paint(row["state"], row["seen"], row["episodes"]),
+        paint_before=lambda row, seen: presentation.paint("watching", seen, row["episodes"]) or 0,
+        paint_series=presentation.paint_series,
+        single=presentation.single,
+        years_ago=presentation.years_ago,
+        size_of=presentation.size_of,
     )
 
     @app.before_request
@@ -169,6 +199,8 @@ def create_app(root: Path) -> Flask:
         g.db = library.connect(root)
         g.edition = g.db.execute("SELECT * FROM edition").fetchone()
         g.totals = library.totals(g.db)
+        theme = request.cookies.get("theme", "")
+        g.theme = theme if theme in THEMES else None
         if "csrf" not in session:
             session["csrf"] = secrets.token_urlsafe(32)
 
@@ -180,7 +212,7 @@ def create_app(root: Path) -> Flask:
     @app.after_request
     def protect(response):
         response.headers["Content-Security-Policy"] = (
-            "default-src 'none'; style-src 'self'; script-src 'self'; "
+            "default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; "
             "form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
         )
         # A stricter "no-referrer" makes browsers send Origin: null on local POSTs.
@@ -188,7 +220,11 @@ def create_app(root: Path) -> Flask:
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
-        response.headers["Cache-Control"] = "no-store"
+        named = "v" in request.args or request.path.startswith("/static/fonts/")
+        keep = request.endpoint == "static" and named and response.status_code in (200, 304)
+        response.headers["Cache-Control"] = (
+            f"private, max-age={YEAR_SECONDS}, immutable" if keep else "no-store"
+        )
         return response
 
     @app.errorhandler(HTTPException)
@@ -215,26 +251,71 @@ def create_app(root: Path) -> Flask:
     def favicon():
         return "", 204
 
+    known: dict[tuple, dict] = {}
+
+    def _totals() -> dict:
+        """Counts of the whole catalogue. They only change with it, so they are worked out once."""
+        today = date.today()
+        key = (g.edition["fingerprint"], today)
+        found = known.get(key)
+        if found is None:
+            found = {
+                "skyline": discovery.skyline(g.db, today),
+                "genres": discovery.genres(g.db),
+                "studios": discovery.studios(g.db),
+                "lengths": discovery.lengths(g.db),
+            }
+            known.clear()
+            known[key] = found
+        return found
+
+    def _front() -> dict:
+        """What the home page tells today."""
+        today = date.today()
+        return {
+            **_totals(),
+            "season": discovery.Season.of(today),
+            "upcoming": discovery.upcoming(g.db, today),
+            "anniversaries": discovery.anniversaries(g.db, today),
+        }
+
+    def _calendar(filters: Filters) -> dict:
+        """A year, or one of its seasons, as a place to walk from."""
+        season = discovery.Season(int(filters.year), int(filters.quarter)) if filters.quarter else None
+        return {"season": season, "skyline": _totals()["skyline"]}
+
     def listings(is_list: bool):
         filters = _filters(is_list)
         results = queries.browse(g.db, filters, library=is_list)
         order = dict(queries.SORTS)
-        if is_list:
+        if is_list and not filters.q:
+            order = {"": "Por estado", **queries.LIST_SORTS, **order}
+        elif is_list:
             order = {"": "Actividad reciente", **order}
         elif filters.q:
             order = {"": "Relevancia", **order}
         if (is_list or filters.kind not in {"", "tv"}) and filters.sort != "seasons":
             order.pop("seasons")
+        if filters.sort == "activity":
+            order["activity"] = queries.LIST_SORTS["activity"]
         selected = filters.sort or ("" if "" in order else next(iter(order)))
+        pristine = not is_list and not filters.params()
         return render_template(
             "list.html",
+            **(_front() if pristine else {}),
+            **(_calendar(filters) if not is_list and filters.year and not filters.q else {}),
+            seen_total=g.db.execute(
+                "SELECT coalesce(sum(seen),0) FROM tracking WHERE kind<>'movie'"
+            ).fetchone()[0]
+            if is_list
+            else 0,
             results=results,
             order=order,
             selected=selected,
             years=[(y, y) for y in sorted({*queries.years(g.db), filters.year} - {""}, reverse=True)],
             shortcuts=queries.shortcuts(g.db, results.rows),
-            pristine=not is_list and not filters.params(),
-            resume=queries.resume(g.db) if not is_list and not filters.params() else [],
+            pristine=pristine,
+            resume=queries.resume(g.db) if pristine else [],
             waiting=importing.waiting_count(g.db) if is_list else {},
             **_context(filters, is_list),
         )
@@ -258,8 +339,33 @@ def create_app(root: Path) -> Flask:
             "entry.html",
             **data,
             **presentation.describe(data["facts"], item),
-            **_context(_filters(is_list), is_list),
+            **_context(_filters(is_list), is_list, _via()),
+            via=_via(),
+            gaps=presentation.gaps(data["seasons"]),
         )
+
+    @app.get("/collection/<path:via>")
+    def collection(via):
+        shelf = (
+            discovery.collection(g.db, via, _page(), date.today()) if discovery.VIA.fullmatch(via) else None
+        )
+        if shelf is None:
+            abort(404)
+        return render_template("collection.html", shelf=shelf, via=via, **_context(Filters(), False, via))
+
+    @app.post("/theme")
+    def theme():
+        """Day or night. A cookie and not a script, so that the first paint already has its colours."""
+        chosen, target = request.form.get("theme", ""), request.form.get("next", "/")
+        parts = urlsplit(target)
+        if parts.scheme or parts.netloc or not target.startswith("/") or target[1:2] in ("/", "\\"):
+            target = "/"
+        response = redirect(target, code=303)
+        if chosen in THEMES:
+            response.set_cookie("theme", chosen, max_age=YEAR_SECONDS, samesite="Strict", httponly=True)
+        else:
+            response.delete_cookie("theme")
+        return response
 
     @app.get("/about")
     def about():
@@ -277,13 +383,15 @@ def create_app(root: Path) -> Flask:
             abort(404)
         is_list = request.args.get("origin") == "list"
         filters = _filters(is_list)
-        context = _context(filters, is_list)
+        context = _context(filters, is_list, _via())
         data = request.form
         action = data.get("action", "")
         on_detail, on_home = (data.get("return_page") == page for page in ("entry", "home"))
         target = context["entry_url"](eid) if on_detail else context["results_url"]()
         try:
             raw = data.get("seen", "0")
+            if raw == "whole":  # a film, or anything that is seen in one go
+                raw = "1" if data.get("state") == "completed" else "0"
             if not re.fullmatch("[0-9]{1,6}", raw):
                 raise library.InvalidProgress("Escribe un número entero de episodios entre 0 y 999999.")
             if action == "remove" and data.get("confirm") != "yes":
@@ -317,6 +425,9 @@ def create_app(root: Path) -> Flask:
                 "text": "Cambio deshecho." if data.get("undo") else MESSAGES[status],
                 "url": request.full_path,
                 "undo": undo,
+                "entry": eid,
+                "state": status,
+                "before": before["seen"] if before and after else 0,
             }
         )
         if (
@@ -368,8 +479,15 @@ def create_app(root: Path) -> Flask:
             (s, importing.adapt(s.item, s.entry) if s.entry is not None else (s.item, ()))
             for s in steps[(page - 1) * PAGE_STEPS : page * PAGE_STEPS]
         ]
+        # Each card as it would look in the list with the progress of the file.
+        cards = {
+            s.entry["id"]: {**queries.get_entry(g.db, s.entry["id"]), "state": item.state, "seen": item.seen}
+            for s, (item, _) in rows
+            if s.entry is not None
+        }
         return render_template(
             "import_preview.html",
+            cards=cards,
             draft=draft,
             shown=shown,
             rows=rows,

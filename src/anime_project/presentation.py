@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from datetime import date
 
-from anime_poc.normalize import has_japanese
-
+from .discovery import GENRES
 from .queries import KINDS
 
 MONTHS = (
@@ -108,14 +108,70 @@ def score(value: int | None) -> str:
     return f"{value / 10:g}" if value else ""
 
 
-def spine(row: sqlite3.Row) -> dict:
-    """What a shelf would show of this work: its name on the back, filled up to where the viewer is."""
-    total, state = row["episodes"], row["state"]
-    part = 100 if state == "completed" else 0
-    if state in ("watching", "paused", "dropped") and total and row["seen"]:
-        part = max(4, min(100, round(100 * row["seen"] / total)))
-    name = row["japanese"] or (row["title"] if has_japanese(row["title"]) else None)
-    return {"text": name or glyph(row), "japanese": bool(name), "part": part, "state": state or ""}
+# One character of the language of the screen for each state. The word is always written beside it.
+STAMPS = {"watching": "続", "planned": "予", "paused": "休", "completed": "完", "dropped": "止"}
+SEASONS = {"1": "冬", "2": "春", "3": "夏", "4": "秋"}
+WEEKDAYS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+
+
+def paint(state: str | None, seen: int | None, total: int | None) -> int | None:
+    """How much of the drawing has colour. ``None`` if the source gives no total: a part of the unknown is unknown."""
+    if state == "completed":
+        return 100
+    if not state or state == "planned" or not seen:
+        return 0
+    return max(3, min(99, round(100 * seen / total))) if total else None
+
+
+def single(row: sqlite3.Row) -> bool:
+    """A work that is seen in one go. The viewer says «I saw it», and does not count episodes."""
+    return row["episodes"] == 1 or row["kind"] == "movie" and not row["episodes"]
+
+
+def paint_series(seasons: list[sqlite3.Row]) -> int:
+    """A series takes colour from its seasons, and each one counts the same. Whole only when all of them are."""
+    if not any(s["state"] for s in seasons):
+        return 100  # it is not on the list: the catalogue shows its works in full colour
+    parts = [paint(s["state"], s["seen"], s["episodes"]) or 0 for s in seasons]
+    return sum(parts) // len(parts)
+
+
+def cover(row: sqlite3.Row) -> dict | None:
+    """Official art of a work: ``{"url", "credit"}``, with a local address. There is no authorised source yet.
+
+    The cards already know how to show it. See docs/poc2/IMAGES.md for what a source has to grant.
+    """
+    return None
+
+
+def day_label(value: str) -> dict:
+    """The parts of a whole date, to be set apart on a calendar."""
+    day = date.fromisoformat(value)
+    return {"week": WEEKDAYS[day.weekday()], "day": day.day, "month": MONTHS[day.month - 1]}
+
+
+def years_ago(value: str) -> str:
+    n = date.today().year - int(value[:4])
+    return f"Hace {n} {'año' if n == 1 else 'años'}"
+
+
+def size_of(title: str) -> str:
+    """Long names exist: the type gets smaller before the page gets longer."""
+    n = len(title)
+    word = 0 if re.search("[\u3040-\u9fff]", title) else max(map(len, title.split()), default=0)
+    long = next((f" word-{most}" for most in (22, 16, 12, 9) if word > most), "")
+    return ("xl" if n <= 16 else "l" if n <= 34 else "m" if n <= 70 else "s") + long
+
+
+def gaps(seasons: list[sqlite3.Row]) -> dict[int, str]:
+    """Numbers missing before each season: a jump in the numbering is shown, never closed."""
+    found, last = {}, 0
+    for season in seasons:
+        first, end = last + 1, season["ordinal"] - 1
+        if first <= end:
+            found[season["ordinal"]] = str(first) if first == end else f"{first} a {end}"
+        last = season["ordinal"]
+    return found
 
 
 def readable_date(value: str | None) -> str:
@@ -136,20 +192,67 @@ def number(value: int) -> str:
     return f"{value:,}".replace(",", ".")
 
 
-def glyph(row: sqlite3.Row) -> str:
-    """A visual initial from an existing name. Never a replacement title or a search key."""
-    for name in (row["japanese"], row["title"]):
-        if name:
-            for char in name:
-                if char.isalnum():
-                    return char.upper()[0]
-    return row["title"][0]
-
-
 def display_title(row: sqlite3.Row) -> str:
     if row["parent"]:
         return f"{row['series']} · Temporada {row['ordinal']}"
     return row["title"]
+
+
+# Our own names for the classes of the source, whose labels mix languages and repeat «anime y manga de» in each one.
+# The label as it came is always in the origin of the data.
+GENRE_NAMES = {
+    "Acción": "Q15637293 Q188473",
+    "Aventura": "Q15712918 Q319221",
+    "Ciencia ficción": "Q5366020 Q471839 Q24925 Q140472311",
+    "Comedia": "Q15286013 Q157443 Q9335576",
+    "Comedia dramática": "Q15712927",
+    "Comedia romántica": "Q15712145",
+    "Chicas mágicas": "Q752321",
+    "Crimen": "Q959790",
+    "Drama": "Q15637299 Q130232",
+    "Familiar": "Q1361932",
+    "Fantasía": "Q15637301 Q157394 Q132311",
+    "Fantasía oscura": "Q794912",
+    "Histórico": "Q101240934",
+    "Idols": "Q141911373",
+    "Infantil": "Q2143665 Q1273568",
+    "Mecha": "Q4292083",
+    "Misterio": "Q15637305 Q1200678",
+    "Musical": "Q842256",
+    "Paso a la edad adulta": "Q135684998 Q102429885",
+    "Posapocalíptico": "Q103016666 Q1341051",
+    "Psicológico": "Q101240583",
+    "Romance": "Q15637310 Q1054574",
+    "Sobrenatural": "Q61942616",
+    "Suspenso": "Q101240755 Q2484376 Q101240878",
+    "Temática LGBT+": "Q85133165 Q85632254",
+    "Terror": "Q12767035 Q200092",
+    "Vampiros": "Q111019582",
+    "Viajes en el tiempo": "Q135937128",
+    "Vida cotidiana": "Q15428604 Q2561438",
+    "Vida escolar": "Q5366097",
+}
+NAME_OF_CLASS = {qid: name for name, classes in GENRE_NAMES.items() for qid in classes.split()}
+SAYS_NOTHING = {"Q1107", "Q202866", "Q20650540"}  # «anime», «película de animación» and «película de anime»
+SHARED_WORDS = re.compile(r"^anime y manga (de )?| anime and manga$", re.IGNORECASE)
+
+
+def genre_names(facts: list[sqlite3.Row]) -> list[dict]:
+    """The genres of a work as a person would say them, once each, with the collection where there are more."""
+    found = {}
+    for f in facts:
+        if f["qualifier"] in SAYS_NOTHING:
+            continue
+        name = NAME_OF_CLASS.get(f["qualifier"])
+        label = SHARED_WORDS.sub("", f["value"])
+        via = next((key for key, (_, _, classes) in GENRES.items() if f["qualifier"] in classes), None)
+        kept = {
+            "name": name or label[:1].upper() + label[1:],
+            "lang": None if name else f["lang"],
+            "via": via,
+        }
+        found.setdefault(kept["name"].casefold(), kept)
+    return sorted(found.values(), key=lambda g: g["via"] is None)
 
 
 def describe(facts: list[sqlite3.Row], item: sqlite3.Row) -> dict:
@@ -160,7 +263,11 @@ def describe(facts: list[sqlite3.Row], item: sqlite3.Row) -> dict:
         if f["name"] in ("studio", "genre"):
             target = studios if f["name"] == "studio" else genres
             target.setdefault(f["qualifier"] or f["value"], f)
-    return {"aliases": aliases, "studios": list(studios.values()), "genres": list(genres.values())}
+    return {
+        "aliases": aliases,
+        "studios": list(studios.values()),
+        "genres": genre_names(list(genres.values())),
+    }
 
 
 def fact_value(fact: sqlite3.Row) -> str:

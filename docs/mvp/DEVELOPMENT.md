@@ -53,9 +53,13 @@ de bases de datos, una compilación de frontend ni un servicio remoto propio.
 | `queries.py` | Filtros permitidos, ranking, páginas, detalle, secuelas, franquicias y accesos a temporadas. No hace peticiones remotas |
 | `library.py` | Registro por ficha, revisiones de escritura, alcance, límites, versión del esquema, copias y recuperación |
 | `transfer/` | Importar y exportar listas. Ver [LIBRARY_IMPORT.md](../phase2/LIBRARY_IMPORT.md) |
-| `presentation.py` | Etiquetas en español, fecha según precisión, alias y nombres de estudio y género |
+| `discovery.py` | Lo que enseña la portada: estrenos próximos, aniversarios, géneros, estudios, duración y los estrenos por año. Solo lee el catálogo |
+| `art.py` | Dibuja las tarjetas y los paisajes en SVG a partir del identificador, el género y el título. Sin imágenes ni red |
+| `presentation.py` | Etiquetas en español, fecha según precisión, alias, nombres de estudio y género, y cuánto se colorea cada tarjeta |
 | `web.py` y `templates/` | Rutas HTML, sesiones, protección de escritura, errores y redirección tras enviar |
-| `static/app.css` y `static/app.js` | Diseño adaptable, foco, avisos y controles opcionales. Ver [sistema visual](../../DESIGN.md) |
+| `static/app.css` y `static/app.js` | Sistema visual, movimiento y mejoras opcionales. Ver [DESIGN.md](../../DESIGN.md) |
+| `static/paint.css` | Una clase por cada porcentaje de color, porque la política de seguridad no admite estilos en línea |
+| `static/fonts/` | Dela Gothic One y Murecho, recortadas a latín y japonés, con su licencia OFL |
 | `cli.py` | Preparación, auditoría, recuperación, medición y servidor de bucle local |
 
 ### Fuente y procedencia

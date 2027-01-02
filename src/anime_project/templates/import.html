@@ -1,15 +1,18 @@
 {% extends "base.html" %}
 {% block title %}Importar{% endblock %}
+{% from "components.html" import banner with context %}
+{% block stage %}
+  {% call banner('waves', 12, 'Importar una lista') %}<a class="back" href="{{ url_for('watchlist') }}">{{ icon('left', 18) }} Volver a mi lista</a>{% endcall %}
+{% endblock %}
 {% block content %}
-  <a class="back" href="{{ url_for('watchlist') }}">{{ icon('left', 17) }} Volver a mi lista</a>
-  <div class="reading">
-    <h1>Importar una lista</h1>
+  <div class="import-layout">
+    <div>
     {% if problem %}<p class="warning" role="alert" id="problem">{{ icon('warning', 17) }} {{ problem }}</p>{% endif %}
     {% if draft %}
-      <p class="aside-line">Tienes una importación sin confirmar del {{ draft.created_at[:10]|date_es }}. <a href="{{ url_for('import_preview') }}">Ver la vista previa</a></p>
+      <p class="remark-line">{{ icon("info", 18) }} <span>Tienes una importación sin confirmar del {{ draft.created_at[:10]|date_es }}. <a href="{{ url_for('import_preview') }}">Ver la vista previa</a></span></p>
     {% endif %}
     {% if waiting.pending %}
-      <p class="aside-line">{{ waiting.pending|number }} {{ 'obra está' if waiting.pending == 1 else 'obras están' }} por identificar. <a href="{{ url_for('import_pending') }}">Revisar</a></p>
+      <p class="remark-line">{{ icon("info", 18) }} <span>{{ waiting.pending|number }} {{ 'obra está' if waiting.pending == 1 else 'obras están' }} por identificar. <a href="{{ url_for('import_pending') }}">Revisar</a></span></p>
     {% endif %}
     <form class="upload" method="post" action="{{ url_for('import_file') }}" enctype="multipart/form-data" aria-label="Elegir archivo">
       <input type="hidden" name="csrf" value="{{ session.csrf }}">
@@ -21,6 +24,8 @@
       </div>
       <button class="button primary" type="submit" data-busy="Leyendo el archivo…">Ver qué se importará</button>
     </form>
+    </div>
+    <div class="reading">
     <section class="section">
       <h2>De dónde sacar el archivo</h2>
       <p>En MyAnimeList, abre tu lista con la sesión iniciada y elige «Export». Descargarás un archivo
@@ -33,5 +38,6 @@
         Las obras que no se puedan identificar con seguridad quedan pendientes, con todos sus datos, para que elijas tú la ficha.</p>
       <p>Si importas el mismo archivo otra vez, no se duplica nada.</p>
     </section>
+    </div>
   </div>
 {% endblock %}

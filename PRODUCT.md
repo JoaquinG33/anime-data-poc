@@ -27,7 +27,7 @@ correcta. La utilidad para espectadores todavía requiere observar a personas re
   sus propios nombres y fechas con su precisión original.
 - Decisión delegada para esta versión: navegador, Python y SQLite en un equipo, un perfil local, interfaz en
   español con navegación por teclado y en pantalla pequeña. Los datos de investigación permanecen separados.
-- Sin pósteres ni otras imágenes, textos copiados, cuentas, funciones sociales, recomendaciones, reproducción,
+- Sin pósteres ni otras imágenes de terceros: cada obra lleva un [rótulo dibujado por el programa](DESIGN.md). Sin textos copiados, cuentas, funciones sociales, recomendaciones, reproducción,
   API pública, venta de datos ni despliegue. Las [condiciones de avance](docs/poc2/DECISION.md) siguen abiertas.
 
 ## Principios

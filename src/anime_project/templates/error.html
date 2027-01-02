@@ -1,9 +1,13 @@
 {% extends "base.html" %}
+{% from "components.html" import banner, search_field with context %}
 {% block title %}{{ status }} · No se pudo completar la acción{% endblock %}
+{% block stage %}
+  {% call banner('wires', 6, 'No encontramos la página' if status == 404 else 'Tu registro cambió' if status == 409 else 'No pudimos completar la acción', drawn=True) %}{% endcall %}
+{% endblock %}
 {% block content %}
   <div class="empty error">
-    <h1>{% if status == 404 %}No encontramos la página{% elif status == 409 %}Tu registro cambió{% else %}No pudimos completar la acción{% endif %}</h1>
     <p>{{ message }}</p>
     <a class="button primary" href="{{ back or url_for('catalog') }}">{{ "Volver" if back else "Volver al catálogo" }}</a>
+    {% if status == 404 %}<search><form class="search-form" method="get" action="{{ url_for('catalog') }}" aria-label="Buscar en el catálogo">{{ search_field() }}</form></search>{% endif %}
   </div>
 {% endblock %}
