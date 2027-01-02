@@ -87,7 +87,7 @@ def misspell(rng: random.Random, text: str) -> str:
 
 
 def search_case(half: str, errors: int) -> dict:
-    slot, records, dev = load()
+    slot, _, dev = load()
     rng = random.Random(SEED + errors)
     with closing(sqlite3.connect(":memory:", uri=True)) as db:
         db.row_factory = sqlite3.Row

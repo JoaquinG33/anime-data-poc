@@ -18,6 +18,7 @@ from anime_poc.http_client import FetchError
 from anime_poc.poc2.sync import UnsafeUpdate
 
 from . import audit, inventory, library, queries, release
+from .transfer import exporting
 
 
 def _summary(values: list[float]) -> dict:
@@ -128,6 +129,13 @@ def main(argv: list[str] | None = None) -> int:
         "recover", help="Verificar y activar una de las copias existentes sin borrar la otra"
     )
     restore.add_argument("slot", choices=release.SLOTS, help="Copia privada que quieres activar")
+    copies = sub.add_parser(
+        "restore-list",
+        help="Ver las copias de tu lista o recuperar una. La lista actual se aparta, no se borra",
+    )
+    copies.add_argument("name", nargs="?", help="Nombre de la copia. Sin nombre, solo se enumeran")
+    export = sub.add_parser("export", help="Guardar tu lista en un archivo JSON abierto")
+    export.add_argument("file", type=Path, help="Archivo nuevo. No se sobrescribe uno existente")
     bench = sub.add_parser("benchmark", help="Medir 30 consultas por operación sin leer tu lista")
     bench.add_argument(
         "--titles", action="store_true", help="Probar también los títulos largos y con sufijo de temporada"
@@ -148,6 +156,20 @@ def main(argv: list[str] | None = None) -> int:
             )
         elif args.command == "recover":
             result = release.recover(root, args.slot)
+        elif args.command == "restore-list":
+            if args.name:
+                used, aside = library.restore(root, args.name)
+                result = {"restored": used.name, "previous": aside.name if aside else None}
+            else:
+                result = {"copies": library.copies(root)}
+        elif args.command == "export":
+            library.initialize(root)
+            with (
+                closing(library.connect(root)) as db,
+                args.file.open("x", encoding="utf-8", newline="\n") as f,
+            ):
+                f.write(exporting.export(db))
+                result = {"file": str(args.file), "works": library.totals(db)["all"]}
         elif args.command in {"audit", "benchmark"}:
             current = release.active(root)
             if current is None:

@@ -112,7 +112,14 @@ def test_progress_is_local_and_season_specific(db, small_release):
     assert change(db, second, "save", "", state="watching", seen=8) == "watching"
     token = get_entry(db, second)["revision"]
     assert change(db, second, "advance", token) == "completed"
-    assert library.totals(db) == {"all": 2, "planned": 1, "watching": 0, "completed": 1}
+    assert library.totals(db) == {
+        "all": 2,
+        "planned": 1,
+        "watching": 0,
+        "completed": 1,
+        "paused": 0,
+        "dropped": 0,
+    }
     assert ids(browse(db, Filters(state="planned"), library=True)) == ["Q2"]
     assert ids(browse(db, Filters(q="Órbitas"), library=True)) == ["Q2", "Q3"]
     with closing(library.connect(small_release)) as other:

@@ -92,7 +92,7 @@ COLUMNS = """
     e.id, e.source_id, e.title, e.title_lang, e.japanese, e.kind, e.parent, e.ordinal,
     e.premiere, e.ending, e.episodes, e.declared_seasons, e.studio, e.genre,
     p.title AS series, p.title_lang AS series_lang,
-    t.state, t.seen, t.revision, t.updated_at,
+    t.state, t.seen, t.revision, t.updated_at, t.score, t.started, t.finished, t.rewatches,
     (SELECT count(*) FROM entry child WHERE child.parent=e.id) AS children,
     EXISTS(SELECT 1 FROM caution WHERE id=e.id AND level='warning') AS caution,
     EXISTS(SELECT 1 FROM tracking WHERE id=e.id) AS has_record
@@ -271,6 +271,14 @@ def shortcuts(db: sqlite3.Connection, rows: list[sqlite3.Row]) -> dict:
     ):
         groups[season["parent"]].append(season)
     return groups
+
+
+def resume(db: sqlite3.Connection, limit: int = 3) -> list[sqlite3.Row]:
+    """What the viewer was watching, last first. Detached records are only in the list, with their explanation."""
+    return db.execute(
+        f"SELECT {COLUMNS} {JOINED} WHERE t.state='watching' ORDER BY t.updated_at DESC,e.id LIMIT ?",
+        (limit,),
+    ).fetchall()
 
 
 def years(db: sqlite3.Connection) -> list[str]:

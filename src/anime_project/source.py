@@ -230,7 +230,7 @@ def collect(root: Path, log: Callable[[str], None] = print) -> Records:
 
 
 def product_records(records: Records) -> Records:
-    """Isolate the local profile. No external database identifiers are used in the app."""
+    """Isolate the local profile. No other database feeds it: an identifier is only a claim of Wikidata."""
     allowed = {
         "start_date",
         "end_date",
@@ -244,13 +244,16 @@ def product_records(records: Records) -> Records:
         "franchise_title",
         "note_flag",
     }
+    # Wikidata says which record of these sites is the same work. Needed to read a list that the viewer exported.
+    sites = {"myanimelist", "anilist"}
     out = {}
     for qid, r in sorted(records.items()):
         if r.provider != PROVIDER.name or r.source_id != qid or not QID.fullmatch(qid):
             raise ValueError("Fuente de catálogo inesperada.")
         keep = []
         for a in r.attributes:
-            if a.name not in allowed and not a.name.startswith("title_"):
+            site = a.name == "external_id" and a.qualifier in sites
+            if a.name not in allowed and not site and not a.name.startswith("title_"):
                 continue
             if not a.value.strip():
                 continue
