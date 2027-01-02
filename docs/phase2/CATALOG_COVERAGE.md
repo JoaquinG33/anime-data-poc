@@ -27,7 +27,9 @@ Referencia: las emisiones de la PoC 2 ([season_table.csv](../../results/poc2/sea
 - «Posteriores» son las que la PoC 2 reconoció como continuación. «Con ficha propia» suma obra, temporada y serie con desglose.
 - **Demostrado:** la correspondencia con ficha propia. La auditoría cerrada de la PoC 2 acertó 40 de 40 en esa clase.
 - **Estimado:** «solo la serie». Aquella auditoría solo confirmó la ausencia en el 61 % de los casos: parte de esas temporadas sí está.
-- Esta fase añadió 5 temporadas posteriores recientes y 7 anteriores. El resto de la mejora son primeras temporadas. **El límite ya no es la regla: es que Wikidata no tiene la ficha.**
+- Esta fase añadió 73 temporadas al catálogo, 47 de ellas posteriores. En esta tabla solo se notan 12 de las posteriores (5 recientes y 7 anteriores): de las demás,
+  25 no figuran en la referencia y 10 figuran como estreno.
+- **El límite ya no es la regla: es que Wikidata no tiene la ficha.**
 - Añadir MADB cubriría sobre todo emisiones de 2003 a 2019. Exige la unión de fuentes que la PoC 2.1 no tiene aprobada.
 
 ## Otros formatos
