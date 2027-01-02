@@ -59,6 +59,17 @@ def test_silent_when_something_contradicts_the_title(extra):
     assert out == {"Q3": "uncertain_ordinal"}
 
 
+def test_a_number_given_for_another_known_series_leaves_the_season_out():
+    """It belongs to one series, and its number counts the seasons of another."""
+    rows = series(season("Q2", "Orbits", ordinal=1))
+    rows["Q9"] = work("Q9", "Other orbits", fmt="movie")
+    rows["Q3"] = season(
+        "Q3", "Orbits season 2", ordinal=2, extra=[fact("season_number", "5", "P179/P1545", "Q9")]
+    )
+    placed, out = place(rows, {})
+    assert placed == {"Q2": Slot("Q1", 1)} and out == {"Q3": "uncertain_ordinal"}
+
+
 def test_a_hidden_record_still_blocks_its_place():
     rows = series(season("Q2", "Orbits season 2", ordinal=2), season("Q3", "Orbits season 2"))
     placed, out = place(rows, {"Q2": "hybrid"})

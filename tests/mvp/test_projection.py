@@ -226,3 +226,14 @@ def test_incomplete_metadata_batches_with_same_ids_are_not_published(small_relea
     with pytest.raises(UnsafeUpdate, match="recuentos"):
         release.prepare(small_release)
     assert release.active(small_release) == previous
+
+
+def test_a_series_with_several_dates_out_of_order_has_one_caution(records, tmp_path):
+    for sid, ordinal, year in (("Q31", 1, "2022"), ("Q32", 2, "2020"), ("Q33", 3, "2018")):
+        records[sid] = work(sid, f"Backwards {ordinal}", date=f"{year}-01-01", parent="Q30", ordinal=ordinal)
+    records["Q30"] = work("Q30", "Backwards")
+    path = tmp_path / "catalog.sqlite"
+    projection.build_index(source.product_records(records), path, AT)
+    with closing(audit.read_only(path)) as db:
+        found = db.execute("SELECT detail FROM caution WHERE reason='season_order'").fetchall()
+    assert [r["detail"] for r in found] == ["1>2,2>3"]

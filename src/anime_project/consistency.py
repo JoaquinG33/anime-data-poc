@@ -63,9 +63,13 @@ def _family(series: Mapping, seasons: list[Mapping]) -> Iterable[Caution]:
         yield Caution(sid, "ordinal_over_total", f"{series['declared_seasons']}<{last}")
     if any(clearly_later(series["premiere"], s["premiere"]) for s in seasons):
         yield Caution(sid, "season_before_start")
-    for before, after in pairwise(seasons):
-        if clearly_later(before["premiere"], after["premiere"]):
-            yield Caution(sid, "season_order", f"{before['ordinal']}>{after['ordinal']}")
+    swapped = [
+        f"{before['ordinal']}>{after['ordinal']}"
+        for before, after in pairwise(seasons)
+        if clearly_later(before["premiere"], after["premiere"])
+    ]
+    if swapped:  # one caution for each series and reason, however many pairs there are
+        yield Caution(sid, "season_order", ",".join(swapped))
     end = series["ending"]
     if any(clearly_later(s[field], end) for s in seasons for field in ("premiere", "ending")):
         closed = [s["ordinal"] for s in seasons[:-1] if near(s["ending"], end)]
