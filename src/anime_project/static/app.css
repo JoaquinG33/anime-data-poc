@@ -418,6 +418,7 @@ dt { color: var(--lead); }
 search + form > .results { margin-block-start: var(--s5); }
 .leave { margin-block-start: var(--s5); }
 .about-layout { display: grid; gap: var(--s6); }
+.page-title + .about-layout { margin-block-start: var(--s4); }
 .about-layout .section { max-inline-size: 42rem; }
 .overview dl > div { grid-template-columns: 1fr auto; align-items: center; padding-block: 0; }
 .overview dl { margin-block-start: var(--s3); border-block-start: 1px solid var(--rule); }
